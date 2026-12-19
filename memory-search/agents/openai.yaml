@@ -1,0 +1,4 @@
+interface:
+  display_name: "Local Note Search"
+  short_description: "Find cited excerpts in Markdown and text notes"
+  default_prompt: "Use $memory-search to retrieve only the relevant passages from these local notes with line numbers."

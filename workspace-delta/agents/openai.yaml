@@ -1,0 +1,4 @@
+interface:
+  display_name: "Workspace Changes"
+  short_description: "Identify files created or changed between runs"
+  default_prompt: "Use $workspace-delta to find new and changed files since the saved workspace snapshot."

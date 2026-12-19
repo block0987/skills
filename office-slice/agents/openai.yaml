@@ -1,0 +1,4 @@
+interface:
+  display_name: "Office File Reader"
+  short_description: "Read selected DOCX, PPTX or XLSX content offline"
+  default_prompt: "Use $office-slice to find the relevant paragraphs, slides or spreadsheet cells in the supplied file."

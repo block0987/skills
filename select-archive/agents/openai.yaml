@@ -1,0 +1,4 @@
+interface:
+  display_name: "Archive Selection"
+  short_description: "Inspect ZIP or TAR and extract selected files"
+  default_prompt: "Use $select-archive to locate the requested files in this archive and extract just those members."

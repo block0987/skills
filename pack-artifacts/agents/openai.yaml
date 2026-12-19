@@ -1,0 +1,4 @@
+interface:
+  display_name: "Artifact Bundle"
+  short_description: "Create and verify portable ZIPs from explicit files"
+  default_prompt: "Use $pack-artifacts to package the chosen deliverables with a manifest and verify the archive."

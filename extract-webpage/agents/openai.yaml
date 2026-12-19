@@ -1,0 +1,4 @@
+interface:
+  display_name: "Saved Web Page"
+  short_description: "Extract main text and links from saved HTML"
+  default_prompt: "Use $extract-webpage to extract the relevant sections and their source links from this saved page."

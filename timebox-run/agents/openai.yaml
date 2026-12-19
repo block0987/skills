@@ -1,0 +1,4 @@
+interface:
+  display_name: "Timed Command"
+  short_description: "Bound local command time and captured output"
+  default_prompt: "Use $timebox-run to run this command within the time budget and report the status and tail."
