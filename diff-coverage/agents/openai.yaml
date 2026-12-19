@@ -1,0 +1,4 @@
+interface:
+  display_name: "Changed Line Coverage"
+  short_description: "Find uncovered Git changes in coverage reports"
+  default_prompt: "Use $diff-coverage to find changed lines missing test coverage and report any unmatched files."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Build Log Triage"
+  short_description: "Condense command output while preserving exit status"
+  default_prompt: "Use $triage-output to summarize the build failures and show the first actionable diagnostics."

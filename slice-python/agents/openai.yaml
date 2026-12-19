@@ -1,0 +1,4 @@
+interface:
+  display_name: "Python Symbols"
+  short_description: "Read Python signatures and selected definitions"
+  default_prompt: "Use $slice-python to locate the relevant Python method and read its body with nearby definitions."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "JUnit Failures"
+  short_description: "Group failed tests and compare JUnit XML runs"
+  default_prompt: "Use $junit-failures to group the failing tests and flag regressions since the previous report."

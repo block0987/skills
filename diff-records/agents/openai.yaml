@@ -1,0 +1,4 @@
+interface:
+  display_name: "Record Diff"
+  short_description: "Compare CSV and JSON records by stable keys"
+  default_prompt: "Use $diff-records to compare these exports by key and list changed fields."

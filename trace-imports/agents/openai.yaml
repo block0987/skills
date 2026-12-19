@@ -1,0 +1,4 @@
+interface:
+  display_name: "Python Import Impact"
+  short_description: "Trace changed Python modules to dependent tests"
+  default_prompt: "Use $trace-imports to identify which tests import the changed modules and explain the shortest paths."
