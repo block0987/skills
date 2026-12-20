@@ -57,9 +57,18 @@ class Routes(HTMLParser):
     def __init__(self, base):
         super().__init__()
         self.base, self.items = base, {}
+        self.has_base = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if tag == "base" and not self.has_base and a.get("href"):
+            try:
+                base = public(urljoin(self.base, a["href"]))
+            except ValueError:
+                return
+            if base:
+                self.base = base
+                self.has_base = True
         if tag != "link" or not a.get("href"):
             return
         rel = set((a.get("rel") or "").lower().split())

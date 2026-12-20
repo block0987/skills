@@ -72,18 +72,27 @@ def main():
     quota, headroom = group_limits(Path("/sys/fs/cgroup"), read(Path("/proc/self/cgroup")))
     cpu = min(cpus, quota) if quota is not None else cpus
     mem = min((v for v in (headroom, memory_available()) if v is not None), default=None)
-    disk = shutil.disk_usage(args.path).free // MIB
+    path = args.path.resolve(strict=True)
+    usage = shutil.disk_usage(path)
+    disk = usage.free // MIB
+    usable_disk = max(0, disk - args.disk_reserve)
+    usable_ram = None if mem is None else max(0, mem // MIB - args.reserve)
     bounds = {"cap": args.cap, "cpu": max(1, math.floor(cpu))}
-    if mem is not None:
-        bounds["ram"] = max(0, mem // MIB - args.reserve) // args.ram
+    if usable_ram is not None:
+        bounds["ram"] = usable_ram // args.ram
     if args.scratch:
-        bounds["disk"] = max(0, disk - args.disk_reserve) // args.scratch
+        bounds["disk"] = usable_disk // args.scratch
+    workers = min(bounds.values())
     result = {
-        "workers": min(bounds.values()), "worker_limits": bounds,
+        "workers": workers, "worker_limits": bounds,
         "cpu_slots": cpu, "cgroup_v2_cpu_quota": quota,
         "available_mib": None if mem is None else mem // MIB,
         "cgroup_v2_headroom_mib": None if headroom is None else headroom // MIB,
-        "scratch_free_mib": disk,
+        "limiting_factors": [name for name, limit in bounds.items() if limit == workers],
+        "usable_ram_mib": usable_ram, "reserve_mib": args.reserve, "worker_ram_mib": args.ram,
+        "scratch_path": str(path), "scratch_total_mib": usage.total // MIB,
+        "scratch_free_mib": disk, "usable_scratch_mib": usable_disk,
+        "disk_reserve_mib": args.disk_reserve, "worker_scratch_mib": args.scratch,
         "missing_tools": [name for name in args.need if shutil.which(name) is None],
     }
     print(json.dumps(result, separators=(",", ":")))

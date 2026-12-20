@@ -59,6 +59,9 @@ def fetch(url, accept, cap=4_000_000):
 REV = "45d176fb90efbd1abe8d704db3441f5f734b02f5"
 BROWSERS = "chrome firefox safari edge chrome_android firefox_android safari_ios".split()
 SNAPSHOT = {
+    "media-query-range-syntax": "high 2023-03-27 2025-09-27 104 102 16.4 104 104 102 16.4",
+    "text-align": "high 2015-07-29 2018-01-29 1 1 1 12 18 4 1",
+    "viewport-units": "high 2017-10-17 2020-04-17 26 19 6 16 26 19 6",
     "a": "high 2015-07-29 2018-01-29 1 1 1 12 18 4 1",
     "anchor-positioning": "low 2026-12-08 - 157 162 27 157 157 162 27",
     "aria-attribute-reflection": "high 2023-10-24 2026-04-24 103 119 16.4 103 103 119 16.4",

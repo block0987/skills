@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Incremental local feed reader with explicit acknowledgement."""
 import argparse
+import codecs
+import re
 from contextlib import closing
 import hashlib
 from html.parser import HTMLParser
@@ -60,9 +62,48 @@ def plain(s):
     return " ".join(" ".join(parser.words).split())
 
 
+DECL = re.compile(r"""^<\?xml\s+[^?]*?\bencoding\s*=\s*['"]([a-zA-Z][\w.-]*)['"]""", re.I)
+
+
+def encoding_of(s):
+    m = DECL.match(s)
+    if not m:
+        return None
+    name = m[1].lower()
+    if name in {"windows-31j", "windows-932", "ms932"}:
+        name = "cp932"
+    codec = codecs.lookup(name).name
+    if codec in {"unicode-escape", "raw-unicode-escape", "idna", "punycode", "utf-7"}:
+        raise ValueError("invalid XML text encoding")
+    return codec
+
+
+def decode_xml(raw):
+    # Test UTF-32 before UTF-16 since the little-endian BOMs share a prefix.
+    for marker, name in ((codecs.BOM_UTF32_LE,"utf-32-le"), (codecs.BOM_UTF32_BE,"utf-32-be"),
+                         (codecs.BOM_UTF16_LE,"utf-16-le"), (codecs.BOM_UTF16_BE,"utf-16-be"),
+                         (codecs.BOM_UTF8,"utf-8"), (b"\0<\0?","utf-16-be"), (b"<\0?\0","utf-16-le")):
+        if raw.startswith(marker):
+            text = raw.decode(name).removeprefix("\ufeff")
+            declared = encoding_of(text)
+            family = name.removesuffix("-le").removesuffix("-be")
+            if declared and declared not in {name, family}:
+                raise ValueError("encoding declaration conflicts with XML byte order")
+            return text
+    codec = encoding_of(raw[:2048].decode("latin1")) or "utf-8"
+    return raw.decode(codec)
+
+
+def literal(value):
+    return " ".join(value.split())
+
+
 def xml_rows(raw):
-    root = ET.fromstring(raw)
-    tag = lambda e: e.tag.rsplit("}", 1)[-1]
+    root = ET.fromstring(decode_xml(raw))
+
+    def tag(e):
+        return e.tag.rsplit("}", 1)[-1]
+
     if tag(root) not in {"rss", "RDF", "feed"}:
         raise ValueError("expected RSS or Atom")
     for entry in root.iter():
@@ -71,35 +112,66 @@ def xml_rows(raw):
         fields, links = {}, []
         for elem in entry:
             key = tag(elem)
-            fields[key] = "".join(elem.itertext()).strip()
+            value = "".join(elem.itertext()).strip()
+            if key in {"content", "encoded", "description", "summary", "title"}:
+                kind = elem.get("type", "").lower()
+                if kind in {"html", "text/html"} or (key in {"description", "encoded"} and not kind):
+                    value = plain(value)
+                else:
+                    value = literal(value)
+            fields[key] = value
             if key == "link" and elem.get("rel", "alternate") == "alternate":
                 links.append(elem.get("href") or fields[key])
+
         def pick(*names):
             return next((fields[k] for k in names if fields.get(k)), "")
-        yield (pick("guid", "id"), pick("title"), next((s for s in links if s), ""),
+        yield (pick("guid", "id"), pick("title"), next((v for v in links if v), ""),
                pick("content","encoded","description","summary"), pick("published","pubDate","date","updated"))
+
+
+def invalid_json(token):
+    raise ValueError(f"invalid constant: {token}")
 
 
 def rows(path):
     raw = path.read_bytes()
-    if raw.lstrip(b"\xef\xbb\xbf \r\t\n").startswith(b"{"):
-        doc = json.loads(raw)
-        if not isinstance(doc.get("items"), list):
-            raise ValueError("missing JSON Feed items")
-        for obj in doc["items"]:
-            if not isinstance(obj, dict):
-                raise ValueError("invalid feed item")
-            yield tuple(str(next((obj[k] for k in keys if obj.get(k)), "")) for keys in (
-                ("id",), ("title",), ("url", "external_url"), ("content_text", "content_html", "summary"),
-                ("date_published", "date_modified")))
-    else:
+    if not raw.removeprefix(codecs.BOM_UTF8).lstrip().startswith(b"{"):
         yield from xml_rows(raw)
+        return
+    doc = json.loads(raw, parse_constant=invalid_json)
+    if not isinstance(doc.get("items"), list):
+        raise ValueError("missing JSON Feed items")
+    for obj in doc["items"]:
+        if not isinstance(obj, dict):
+            raise ValueError("invalid feed item")
+
+        def field(name):
+            value = obj.get(name)
+            if value is None:
+                return ""
+            if not isinstance(value, str):
+                raise ValueError(f"expected a text field for {name}")
+            return value.strip()
+        detail = field("content_text")
+        if not detail and field("content_html"):
+            detail = plain(field("content_html"))
+        yield (field("id"), field("title"), field("url") or field("external_url"),
+               literal(detail or field("summary")), field("date_published") or field("date_modified"))
+
+
+def checked_rows(path):
+    try:
+        yield from rows(path)
+    except (LookupError, ValueError, ET.ParseError, UnicodeError) as exc:
+        raise ValueError(f"{path}: invalid feed: {exc}") from None
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("feeds", nargs="+", type=Path)
     p.add_argument("--state", type=Path)
+    p.add_argument("--identity", choices=("url", "id"), default="url",
+                   help="prefer feed-local IDs for shared bulletin URLs, using separate state")
     p.add_argument("--ack", action="store_true")
     p.add_argument("--save", type=Path, help="new JSONL file for all changes")
     a = options(p)
@@ -109,24 +181,27 @@ def main():
         p.error("keep the database and output separate")
     if a.state and any(path.resolve() == a.state.resolve() for path in a.feeds):
         p.error("use a separate feed history path")
-    with closing(sqlite3.connect(a.state or ":memory:", timeout=10)) as db, db:
+    target = a.state if a.state and (a.ack or a.state.exists()) else ":memory:"
+    with closing(sqlite3.connect(target, timeout=10)) as db, db:
+        db.execute("BEGIN IMMEDIATE" if a.ack else "BEGIN")
         marker = db.execute("PRAGMA application_id").fetchone()[0]
         if marker != MARKER:
             if marker or db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
                 raise ValueError("not a feed history")
             db.execute("CREATE TABLE seen(k TEXT PRIMARY KEY, digest TEXT NOT NULL)")
             db.execute(f"PRAGMA application_id={MARKER}")
-        db.execute("BEGIN IMMEDIATE" if a.ack else "BEGIN")
         pending, out = {}, []
         count = duplicates = 0
         for path in a.feeds:
-            for ident, title, link, detail, date in rows(path):
+            for ident, title, link, detail, date in checked_rows(path):
                 count += 1
                 key = link or (str(path.resolve()) + "::" + (ident or title))
                 if not (link or ident or title):
                     raise ValueError(f"unidentifiable entry in {path.name}")
-                body = plain(detail)
-                digest = hashlib.sha256((plain(title) + "\0" + body).encode()).hexdigest()
+                if a.identity == "id" and ident:
+                    key = "id:" + json.dumps([str(path.resolve()), ident], ensure_ascii=False)
+                body = detail
+                digest = hashlib.sha256((literal(title) + "\0" + body).encode()).hexdigest()
                 if key in pending:
                     duplicates += 1
                     continue
@@ -144,6 +219,8 @@ def main():
                 os.fsync(f.fileno())
         if a.ack:
             db.executemany("INSERT OR REPLACE INTO seen VALUES (?,?)", pending.items())
+        else:
+            db.rollback()
         header = f"entries={count} duplicates={duplicates} changes={len(out)} ack={a.ack}"
         emit(a, [header, *(f"{v['change']} {v['title']} {v['url'] or v['id']}" for v in out)])
 

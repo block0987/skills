@@ -15,3 +15,5 @@ python3 "$SKILL_DIR/scripts/styles.py" print.css --offline
 ```
 
 Only matched feature IDs go to WebDX. `--offline` keeps the run local. For updated facts without network use `--data-dir` with WebDX .yml.dist files.
+
+Check 100vw overflow at desktop scrollbar widths, physical text alignment against writing direction, and static min/max media bounds against equivalent inclusive ranges. Existing range syntax is left alone.

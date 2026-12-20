@@ -38,6 +38,8 @@ def emit(a, rows):
 
 
 def clean(raw, drop):
+    if any(ord(c) < 32 or ord(c) == 127 for c in raw):
+        raise ValueError("control character in URL")
     u = urlsplit(raw)
     if u.scheme not in ("http", "https") or not u.hostname or u.username is not None:
         raise ValueError("expected HTTP(S) URL without credentials")
@@ -47,7 +49,7 @@ def clean(raw, drop):
             "signature", "sig", "token", "access_token", "expires", "policy", "key-pair-id",
             "auth", "hmac", "jwt", "hash", "credential"} for k in names):
         return raw
-    tracking = {"gclid", "dclid", "fbclid", "msclkid", "mc_cid", "mc_eid", "igshid", "twclid"}
+    tracking = {"gclid", "dclid", "fbclid", "msclkid", "mc_cid", "mc_eid", "igshid", "twclid", "traffic_source"}
     kept = [v for k, v in zip(names, query) if k not in tracking and not k.startswith("utm_")]
     host = u.hostname.lower()
     if ":" in host:

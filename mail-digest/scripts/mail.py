@@ -2,6 +2,7 @@
 """Summarize RFC email exports locally without loading external content."""
 import argparse
 from datetime import timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from email import policy
 from email.parser import BytesParser
 from email.utils import parsedate_to_datetime
@@ -105,12 +106,15 @@ def extract(msg, full):
 
 def stamp(msg):
     try:
-        dt = parsedate_to_datetime(str(msg["Date"]))
+        raw = str(msg["Date"])
+        dt = parsedate_to_datetime(raw)
+        if dt.tzinfo is None and re.search(r"\s-0000(?:\s|$)", raw):
+            return dt.replace(tzinfo=timezone.utc)
         if dt.tzinfo:
-            return dt.astimezone(timezone.utc).isoformat(timespec="seconds")
+            return dt.astimezone(timezone.utc)
     except (ValueError, TypeError, OverflowError):
         pass
-    return "undated"
+    return None
 
 
 def main():
@@ -119,7 +123,12 @@ def main():
     p.add_argument("--chars", type=int, default=400)
     p.add_argument("--find", default="")
     p.add_argument("--full", action="store_true")
+    p.add_argument("--timezone", "--tz", default="UTC", help="display zone, e.g. Asia/Tokyo")
     a = options(p)
+    try:
+        zone = timezone.utc if a.timezone == "UTC" else ZoneInfo(a.timezone)
+    except ZoneInfoNotFoundError:
+        p.error("unknown time zone or missing IANA zone data")
     if a.chars < 1:
         p.error("--chars must be positive")
     rows, ids = [], set()
@@ -138,9 +147,14 @@ def main():
         files = [part.get_filename() or part.get_content_type() for part in msg.iter_attachments()
                  if part.get_filename() or part.is_attachment()]
         rows.append((stamp(msg), i, sender, subject, body, files))
+    def order(row):
+        stamp, index = row[:2]
+        return (stamp is None, stamp, index)
+
     def show():
         yield f"messages={len(rows)} duplicate-ids={duplicates}"
-        for when, _, sender, subject, body, files in sorted(rows):
+        for instant, _, sender, subject, body, files in sorted(rows, key=order):
+            when = instant.astimezone(zone).isoformat(timespec="seconds") if instant else "undated"
             yield f"{when} {sender} | {subject}"
             if files:
                 yield "  attachments: " + " | ".join(files)

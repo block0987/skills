@@ -14,3 +14,5 @@ python3 "$SKILL_DIR/scripts/cursor.py" worker.log --cursor worker.pos --budget 2
 ```
 
 The budget caps payload bytes. A pending UTF-8 suffix waits for the next write. Rotation restarts at byte zero. Sampled anchors cannot detect every in-place edit.
+
+By default a budget cut backs up to the last LF that fits. A single long line can span chunks. `midline` marks a partial end, `continuation` marks a partial start. Use `--byte-chunks` to fill each page up to a UTF-8 boundary.

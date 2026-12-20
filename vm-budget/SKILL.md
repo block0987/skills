@@ -14,3 +14,5 @@ python3 "$SKILL_DIR/scripts/budget.py" --ram 512 --scratch 100 --reserve 256 --c
 ```
 
 Treat the estimate as a snapshot. Zero means a known budget is insufficient. Unknown limits are omitted from the calculation. Recheck before scaling up.
+
+`limiting_factors` lists tied bounds. Compare `usable_ram_mib` after the reserve with `worker_ram_mib`. Disk totals describe the filesystem at the resolved `--path`, not necessarily the VM's writable quota.

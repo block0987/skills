@@ -59,6 +59,9 @@ def fetch(url, accept, cap=4_000_000):
 REV = "45d176fb90efbd1abe8d704db3441f5f734b02f5"
 BROWSERS = "chrome firefox safari edge chrome_android firefox_android safari_ios".split()
 SNAPSHOT = {
+    "media-query-range-syntax": "high 2023-03-27 2025-09-27 104 102 16.4 104 104 102 16.4",
+    "text-align": "high 2015-07-29 2018-01-29 1 1 1 12 18 4 1",
+    "viewport-units": "high 2017-10-17 2020-04-17 26 19 6 16 26 19 6",
     "a": "high 2015-07-29 2018-01-29 1 1 1 12 18 4 1",
     "anchor-positioning": "low 2026-12-08 - 157 162 27 157 157 162 27",
     "aria-attribute-reflection": "high 2023-10-24 2026-04-24 103 119 16.4 103 103 119 16.4",
@@ -201,7 +204,7 @@ def report(a, findings):
 
 def rules(text):
     """Tokenize declaration boundaries outside comments, strings and functions."""
-    frames = [("", [])]
+    frames = [(0, "", [])]
     buf, quote, depth, line, start = [], "", 0, 1, 1
     i = 0
     while i < len(text):
@@ -224,6 +227,8 @@ def rules(text):
             if end < 0:
                 raise ValueError("unfinished CSS comment")
             line += text.count("\n", i, end+2)
+            if buf:
+                buf.append(" " + "\n" * text.count("\n", i, end+2))
             i = end + 2
             continue
         elif ch in "([":
@@ -234,11 +239,12 @@ def rules(text):
             token = "".join(buf).strip()
             buf.clear()
             if ch == "{":
-                frames.append((token, []))
+                frames.append((start, token, []))
                 continue
             prop, sep, value = token.partition(":")
             if sep and len(frames) > 1 and not token.startswith("@"):
-                frames[-1][1].append((start, prop.strip().lower(), value.strip().lower()))
+                frames[-1][2].append((start, prop.strip().lower(),
+                                      re.sub(r"\s*!\s*important\s*$", "", value.strip().lower())))
             if ch == "}":
                 if len(frames) <= 1:
                     raise ValueError(f"unexpected closing brace L{line}")
@@ -253,11 +259,35 @@ def rules(text):
         raise ValueError("unfinished CSS rule, string or function")
 
 
+RANGE = re.compile(
+    r"\(\s*(min|max)-(width|height|resolution)\s*:\s*"
+    r"((?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[a-z]+)?)\s*\)", re.I)
+
+
+def media(line, selector):
+    if not re.match(r"@media\b", selector, re.I):
+        return
+    # Keep offsets stable when masking quoted tokens in custom feature values.
+    clean = re.sub(r"""(["'])(?:\\.|(?!\1).)*\1""",
+                   lambda m: re.sub(r"[^\n]", " ", m[0]), selector, flags=re.S)
+    for cond in RANGE.finditer(clean):
+        op = ">=" if cond[1].lower() == "min" else "<="
+        number = line + clean.count("\n", 0, cond.start())
+        yield number, "media-query-range-syntax", (
+            f"@media {cond[0].strip()} → ({cond[2].lower()} {op} {cond[3]}) for an inclusive bound.")
+
+
 def review(selector, decls):
     d = {k:v for _, k,v in decls}
     for n, key, value in decls:
         if key.startswith("--"):
             continue
+        if key in ("width", "inline-size") and value == d[key] and re.fullmatch(r"100(?:\.0+)?vw",value):
+            if not ({"max-width", "max-inline-size"} & d.keys()):
+                yield n, "viewport-units", f"{key}: 100vw can include scrollbar width. Check overflow and consider 100% unless full bleed is intentional."
+        if key == "text-align" and value in ("left", "right") and d[key] == value:
+            logical = "start" if value == "left" else "end"
+            yield n, "text-align", f"For LTR content that should follow direction use text-align: {logical}. Verify RTL and physical alignment."
         if key in ("height", "min-height", "block-size", "min-block-size") and "100vh" in value and not any(unit in d[key] for unit in ("dvh", "svh", "lvh")):
             yield n, "viewport-unit-variants", f"{key}: 100dvh for changing toolbars or 100svh for stable fit. Keep vh fallback."
         if key in ("width", "inline-size") and re.fullmatch(r"\d+(?:\.\d+)?px", value) and float(value[:-2]) >= 300 and value == d[key] and not ({"max-width", "max-inline-size"} & d.keys()):
@@ -289,7 +319,8 @@ def main():
     p.add_argument("css", type=Path)
     a = support_options(p)
     hits = []
-    for selector, decls in rules(a.css.read_text("utf-8-sig")):
+    for line, selector, decls in rules(a.css.read_text("utf-8-sig")):
+        hits.extend(media(line, selector))
         for n, name, msg in review(selector, decls):
             hits.append((n, name, " ".join(selector.split())[:60] + " → " + msg))
     emit(a, report(a, sorted(hits)))

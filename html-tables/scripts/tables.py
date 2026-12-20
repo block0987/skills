@@ -4,7 +4,9 @@ import argparse
 import csv
 from html.parser import HTMLParser
 import io
+import unicodedata
 from pathlib import Path
+import re
 import sys
 
 
@@ -38,10 +40,96 @@ def emit(a, rows):
     sys.stdout.buffer.write(text.encode("utf-8", "backslashreplace"))
 
 
+def read_source(path, encoding):
+    source = decode_source(path, encoding)
+    if not source.strip("\ufeff").strip():
+        unavailable("empty-response")
+    return source
+
+
+def decode_source(path, encoding):
+    raw = path.read_bytes()
+    if not encoding:
+        if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+            encoding = "utf-16"
+        else:
+            try:
+                return raw.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                decl = re.search(br"""<meta\b[^>]*\bcharset\s*=\s*["']?\s*([a-z0-9_.-]+)""",
+                                 raw[:8192], re.I)
+                if not decl:
+                    raise ValueError(f"{path}: specify --encoding for non-UTF-8 input") from None
+                encoding = decl[1].decode("ascii")
+    try:
+        return raw.decode(encoding)
+    except LookupError:
+        raise ValueError(f"unsupported encoding: {encoding}") from None
+
+
+def unavailable(reason):
+    print("status=unavailable reason=" + reason)
+    raise SystemExit(3)
+
+
+class Response:
+    """Check document structure, not arbitrary words quoted inside articles."""
+    def __init__(self):
+        self.title = []
+        self.active = False
+        self.gate = self.article = self.widget = self.error = False
+
+    def start(self, tag, a):
+        if tag == "title":
+            self.active = True
+        if {"error404", "error-404", "error-page", "not-found"} & set(a.get("class","").lower().split()):
+            self.error = True
+        if tag in ("body", "article"):
+            self.active = False
+        if tag == "article" or "articlebody" in a.get("itemprop", "").lower().split():
+            self.article = True
+        name = a.get("id", "").lower()
+        src = a.get("src", "").lower()
+        action = a.get("action", "").lower()
+        if (name in {"challenge-form", "cf-challenge-running", "challenge-running", "cf-please-wait"}
+                or (tag == "script" and "/cdn-cgi/challenge-platform/" in src and "orchestrate" in src)
+                or (tag == "form" and ("__cf_chl" in action or "/sorry/" in action))):
+            self.gate = True
+        if "captcha" in src or "turnstile" in src or "captcha" in name:
+            self.widget = True
+
+    def check(self, text):
+        title = " ".join("".join(self.title).lower().split())
+        start = " ".join(text[:1400].lower().split())
+        gate_title = title.rstrip(".…! ") in {
+            "just a moment", "attention required! | cloudflare", "security check",
+            "verify you are human", "access denied", "are you a robot?", "しばらくお待ちください",
+            "人間であることを確認しています", "セキュリティチェック", "ロボットではないことを確認"}
+        prompt = any(x in start for x in ("verify you are human", "verify that you are human",
+                     "checking your browser", "enable javascript and cookies to continue",
+                     "performing security verification", "人間であることを確認", "ロボットではないことを確認"))
+        if self.gate and (gate_title or prompt or not self.article):
+            unavailable("verification-page")
+        if not self.article and (gate_title or (self.widget and prompt)
+                or (not title and prompt and len(text) < 200 and "「" not in text)):
+            unavailable("possible-verification-page")
+        label = title or start
+        http_error = re.match(r"^(?:error\s*)?(?:401|403|404|429|50[0-4])(?:\s|:|$)", label)
+        reason = re.search(r"forbidden|access denied|not found|too many requests|unavailable|"
+                           r"gateway|unauthorized|error|見つかりません|エラー|ページが存在しません|"
+                           r"アクセス(?:が拒否|できません)", label)
+        if (http_error and reason and (self.error or not self.article or len(text) < 160)
+                or (self.error and reason) or label in {"403", "404", "ページが見つかりません"}):
+            unavailable("http-error-page")
+
+
 class Reader(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.tables = []
+        self.group = 0
+        self.response = Response()
+        self.visible = []
         self.depth = 0
         self.row = self.cell = None
         self.skip = 0
@@ -53,11 +141,12 @@ class Reader(HTMLParser):
 
     def finish_row(self):
         self.finish_cell()
-        if self.row:
-            self.tables[-1].append(self.row)
+        if self.row is not None:
+            self.tables[-1].append((self.group, self.row))
         self.row = None
 
     def handle_starttag(self, t, attrs):
+        self.response.start(t, {k:v or "" for k,v in attrs})
         if t == "table":
             self.depth += 1
             if self.depth == 1:
@@ -66,6 +155,9 @@ class Reader(HTMLParser):
             return
         if t in ("style", "script"):
             self.skip += 1
+        if t in ("thead", "tbody", "tfoot"):
+            self.finish_row()
+            self.group += 1
         if t == "tr":
             self.finish_row()
             self.row = []
@@ -75,20 +167,29 @@ class Reader(HTMLParser):
                 self.row = []
             a = dict(attrs)
             self.width, self.height = int(a.get("colspan") or 1), int(a.get("rowspan") or 1)
-            if not 1 <= self.width <= 1000 or not 1 <= self.height <= 65534:
-                raise ValueError("expected positive numeric spans; rowspan=0 is unsupported")
+            if not 1 <= self.width <= 1000 or not 0 <= self.height <= 65534:
+                raise ValueError("invalid colspan or rowspan")
             self.cell = []
         if t == "br" and self.cell is not None:
             self.cell.append(" ")
 
     def handle_data(self, data):
+        if self.response.active:
+            self.response.title.append(data)
+        if len(self.visible) < 50 and data.strip():
+            self.visible.append(data[:500])
         if self.depth == 1 and self.cell is not None and not self.skip:
             self.cell.append(data)
 
     def handle_endtag(self, t):
+        if t == "title":
+            self.response.active = False
         if self.depth == 1:
             if t in ("td","th"):
                 self.finish_cell()
+            if t in ("thead","tbody","tfoot"):
+                self.finish_row()
+                self.group += 1
             if t in ("table","tr"):
                 self.finish_row()
             if t in ("style","script"):
@@ -99,7 +200,8 @@ class Reader(HTMLParser):
 
 def expand(rows):
     grid, width = [{} for _ in rows], 0
-    for i, row in enumerate(rows):
+    stops = {group: i+1 for i,(group,_) in enumerate(rows)}
+    for i, (group, row) in enumerate(rows):
         col = 0
         for height, span, body in row:
             while col in grid[i]:
@@ -107,7 +209,9 @@ def expand(rows):
             width = max(width, col + span)
             if width * len(rows) > 2000000:
                 raise ValueError("expanded table exceeds 2M cells")
-            for y in range(i, min(len(rows), i + height)):
+            # rowspan=0 extends to the end of the current row group only.
+            end = min(stops[group], i+height) if height else stops[group]
+            for y in range(i, end):
                 for x in range(col, col + span):
                     if x in grid[y]:
                         raise ValueError("overlapping table cells")
@@ -117,27 +221,47 @@ def expand(rows):
         yield [row.get(i, "") for i in range(width)]
 
 
+SIGNED_NUMBER = re.compile(r"[+-](?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[Ee][+-]?[0-9]+)?")
+
+
+def spreadsheet_text(value):
+    # Check normalized text for full-width operators, but preserve original glyphs.
+    s = unicodedata.normalize("NFKC", value)
+    start = 0
+    while start < len(s) and (s[start].isspace() or unicodedata.category(s[start]) in {"Cf", "Cc"}):
+        start += 1
+    s = s[start:]
+    if s.startswith(("=", "+", "-", "@")) and not SIGNED_NUMBER.fullmatch(s):
+        return "'" + value
+    return value
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("file", type=Path)
     p.add_argument("--table", type=int)
     p.add_argument("--save", type=Path)
+    p.add_argument("--encoding", help="override input text encoding")
+    p.add_argument("--raw-cells", action="store_true", help="retain formula-like text for non-spreadsheet consumers")
     a = options(p)
+    cell = str if a.raw_cells else spreadsheet_text
     reader = Reader()
-    reader.feed(a.file.read_text("utf-8-sig"))
+    reader.feed(read_source(a.file, a.encoding))
     reader.close()
     reader.finish_row()
+    reader.response.check(" ".join(reader.visible))
     if a.table is None:
         if a.save:
             p.error("select --table first")
         emit(a, [f"tables={len(reader.tables)}", *(
-            f"{i} rows={len(rows)} " + " | ".join(c[2][:60] for c in rows[0][:6])
+            f"{i} rows={len(rows)} " + " | ".join(cell(c[2])[:60] for c in rows[0][1][:6])
             for i, rows in enumerate(reader.tables, 1) if rows)])
         return
     if not 1 <= a.table <= len(reader.tables):
         p.error("invalid table number")
     buf = io.StringIO()
-    csv.writer(buf, lineterminator="\n").writerows(expand(reader.tables[a.table-1]))
+    csv.writer(buf, lineterminator="\n").writerows(
+        [cell(value) for value in row] for row in expand(reader.tables[a.table-1]))
     if a.save:
         with a.save.open("x", encoding="utf-8", newline="") as stream:
             stream.write(buf.getvalue())

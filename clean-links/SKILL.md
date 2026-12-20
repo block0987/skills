@@ -12,3 +12,5 @@ Read one HTTP(S) URL per line from a UTF-8 file or stdin. Preserve fragments unl
 ```sh
 python3 "$SKILL_DIR/scripts/links.py" links.txt --counts
 ```
+
+Drops `traffic_source` case-insensitively and keeps `source`, `ref` and `traffic_source_id`. URLs with recognized signature keys pass through unchanged. Keep the original URL for authentication.

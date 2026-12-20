@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter, defaultdict
 from contextlib import closing
+from datetime import date, datetime, timezone
 import hashlib
 import math
 import os
@@ -161,6 +162,19 @@ def rank(db, tokens):
     return scores
 
 
+def note_date(path, reference):
+    """Use the nearest ISO or compact date, ignoring invalid and future dates."""
+    for part in reversed(Path(path).parts):
+        for match in re.finditer(r"(?<!\d)(\d{4})([-_]?)(\d{2})\2(\d{2})(?!\d)", part):
+            try:
+                stamp = date(int(match[1]), int(match[3]), int(match[4]))
+            except ValueError:
+                continue
+            if stamp <= reference:
+                return stamp
+    return None
+
+
 def snippets(db, args, stats):
     query = norm(args.query.strip())
     wanted = set(terms(query, query=True))
@@ -178,12 +192,18 @@ def snippets(db, args, stats):
         focus = -pos
         left = max(0, focus - args.context)
         right = min(len(lines), focus + args.context + 1)
-        best.append((-exact, -score, path, first + left, title, lines[left:right]))
+        stamp = note_date(path, args.as_of) if args.recency != "off" else None
+        if stamp and args.recency == "boost":
+            age = (args.as_of - stamp).days
+            score *= 1 + .15 * 2 ** (-age / args.half_life)
+        # A lexical phrase hit precedes every partial match regardless of age.
+        best.append((-exact, -score, -stamp.toordinal() if stamp else 0,
+                     path, first + left, title, lines[left:right]))
     best.sort()
     # Pad the variable-width counters so character offsets survive cache refresh.
     yield (f"matches={len(best)} shown={min(args.top, len(best))} "
            f"indexed={stats[0]:<6} removed={stats[1]:<6} skipped={stats[2]}")
-    for _, _, path, first, title, excerpt in best[:args.top]:
+    for _, _, _, path, first, title, excerpt in best[:args.top]:
         yield f"{path}:{first}-{first+len(excerpt)-1} {title}"
         for n, row in enumerate(excerpt, first):
             if len(row) > 360:
@@ -202,7 +222,12 @@ def main():
     p.add_argument("--db", type=Path, help="dedicated note cache, outside root")
     p.add_argument("--top", type=int, default=5)
     p.add_argument("--context", "-C", type=int, default=1)
+    p.add_argument("--recency", choices=("boost", "ties", "off"), default="boost")
+    p.add_argument("--as-of", type=date.fromisoformat, default=datetime.now(timezone.utc).date())
+    p.add_argument("--half-life", type=int, default=90, help="days for the 15 percent bonus to halve")
     args = paging(p)
+    if args.half_life < 1:
+        p.error("--half-life must be positive")
     root = args.root.resolve(strict=True)
     if not root.is_dir() or args.top < 1 or args.context < 0:
         p.error("use an existing notes directory, positive top and nonnegative context")

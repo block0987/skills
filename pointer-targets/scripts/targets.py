@@ -108,24 +108,29 @@ def separation(n, other, d):
 
 
 def analyze(a):
-    for title,_,nodes in views(a):
+    for title, _, nodes in views(a):
         targets = [n for n in nodes.values() if n.get("target")]
         hits, other = [], []
+        minimum = 24
+        manual = 0
         for n in targets:
             desc = f"{label(n)} {n['w']}x{n['h']}"
             if n.get("multiline") or n.get("transformed"):
+                manual += 1
                 other.append("manual geometry " + desc)
-            elif small(n,a.size):
-                gap, peer = min(((separation(n,m,a.size),m["id"]) for m in targets if m != n),
-                                default=(math.inf, "none"))
+            elif small(n, minimum):
+                gap, peer = min(((separation(n, m, minimum), m["id"])
+                                 for m in targets if m is not n), default=(math.inf, "none"))
                 if gap < -1e-7:
                     hits.append((gap, f"crowded {desc} peer={peer} spacing-deficit={-gap:.2f}px"))
-                elif a.all:
-                    other.append("small with space " + desc)
+                else:
+                    margin = f"{max(0,gap):.2f}px" if math.isfinite(gap) else "no-peer"
+                    other.append(f"small with space {desc} peer={peer} margin={margin}")
             elif a.all:
-                other.append("box fits " + desc)
-        yield (f"{title.strip()} controls={len(targets)} undersized={sum(small(n,a.size) for n in targets)} "
-               f"crowded={len(hits)} diameter={a.size:g}")
+                other.append(("below design goal " if small(n, a.size) else "box fits ") + desc)
+        yield (f"{title.strip()} controls={len(targets)} undersized={sum(small(n,minimum) for n in targets)} "
+               f"crowded={len(hits)} diameter=24 manual={manual} "
+               f"design-size={a.size:g} below-design={sum(small(n,a.size) for n in targets)}")
         yield from (s for _,s in sorted(hits))
         yield from other
 
@@ -133,11 +138,11 @@ def analyze(a):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     add_input(p)
-    p.add_argument("--size", type=float, default=24)
+    p.add_argument("--size", "--design-size", type=float, default=44, help="separate box-size goal in CSS px")
     p.add_argument("--all", action="store_true")
     a = options(p)
     if not math.isfinite(a.size) or a.size <= 0:
-        p.error("expected a positive diameter")
+        p.error("expected a positive design size")
     emit(a, analyze(a))
 
 

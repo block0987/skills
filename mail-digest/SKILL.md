@@ -13,3 +13,5 @@ Use local exports. Select a thread by subject or sender with `--find`. The defau
 python3 "$SKILL_DIR/scripts/mail.py" *.eml --find invoice --chars 500
 python3 "$SKILL_DIR/scripts/mail.py" archive.mbox --full --budget 3500
 ```
+
+Add `--timezone Asia/Tokyo` for local display. The default is UTC. Sorting uses the actual instant, with undated messages last.

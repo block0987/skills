@@ -12,3 +12,5 @@ Use two to 80 local HTML, Markdown or text files. Compare exact and number-maske
 ```sh
 python3 "$SKILL_DIR/scripts/overlap.py" articles/*.html --min 0.25 --top 8
 ```
+
+UTF-8 is preferred. For legacy pages use `--encoding cp932`. Detected interstitials and empty inputs return `status=unavailable` with exit 3. Treat these as missing evidence.

@@ -45,6 +45,7 @@ def main():
     p.add_argument("--peek", action="store_true")
     p.add_argument("--raw", action="store_true", help="emit only the original payload bytes")
     p.add_argument("--budget", type=int, default=3000)
+    p.add_argument("--byte-chunks", action="store_true", help="fill the budget across line boundaries")
     args = p.parse_args()
     path, pos = args.log.resolve(strict=True), args.cursor
     if not path.is_file() or pos.is_symlink() or pos.resolve() == path:
@@ -71,18 +72,28 @@ def main():
                 event = "rewritten"
             else:
                 start, event = old["offset"], "append"
-        stream.seek(start)
+        stream.seek(max(0,start-1))
+        continuation = start > 0 and stream.read(1) != b"\n"
         block = stream.read(min(args.budget, st.st_size - start))
         dec = codecs.getincrementaldecoder("utf-8")(errors="replace")
         text = dec.decode(block, final=False)
         pending = len(dec.getstate()[0])
-        stop = start + len(block) - pending
+        size = len(block) - pending
+        if not args.byte_chunks and start + size < st.st_size:
+            cut = block.rfind(b"\n", 0, size) + 1
+            if 0 < cut < size:
+                size = cut
+                text = block[:size].decode("utf-8", errors="replace")
+                pending = 0
+        stop = start + size
+        more = stop + pending < st.st_size
+        midline = bool(size and block[size-1] != 10 and stop < st.st_size)
         state = dict(format=FORMAT, source=str(path), identity=identity, offset=stop,
                      anchor=anchor(stream, stop))
         if os.fstat(stream.fileno()).st_size < stop:
             raise ValueError("log truncated during read; retry")
     header = dict(event=event, start=start, end=stop, pending=pending,
-                  more=start + len(block) < st.st_size, peek=args.peek)
+                  more=more, midline=midline, continuation=continuation, peek=args.peek)
     if args.raw:
         sys.stdout.buffer.write(block[:stop-start])
     else:

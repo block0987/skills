@@ -14,3 +14,5 @@ python3 "$SKILL_DIR/scripts/partner.py" review.html --base https://example.org/r
 ```
 
 Use the reported line and host to verify each finding. Commercial links and self-disclosures do not establish payment or factual reliability. No redirects are fetched.
+
+UTF-8 is preferred. For legacy pages use `--encoding cp932`. Detected interstitials and empty inputs return `status=unavailable` with exit 3. Treat these as missing evidence.

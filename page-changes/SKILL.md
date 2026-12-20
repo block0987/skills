@@ -12,3 +12,5 @@ Compare UTF-8 files from the same URL. Use `--links` to include changed destinat
 ```sh
 python3 "$SKILL_DIR/scripts/changes.py" yesterday.html today.html --links
 ```
+
+UTF-8 is preferred. For legacy pages use `--encoding cp932`. Detected interstitials and empty inputs return `status=unavailable` with exit 3. Treat these as missing evidence.
