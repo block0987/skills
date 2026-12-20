@@ -94,27 +94,44 @@ def rows(file):
             raise ValueError(f"{file}: use .csv, .tsv, .json, .jsonl or .ndjson")
 
 
-def keyed(file, args):
-    data = {}
+def load(file):
     source = rows(file)
     fields = next(source)
+    records = []
     for n, row in enumerate(source, 1):
         if not isinstance(row, dict):
             raise ValueError(f"{file}: record {n} must be an object")
         fields.update(row)
+        records.append(row)
+    return file, fields, records
+
+
+def missing(inputs, cols):
+    for file, fields, records in inputs:
+        if fields and not set(cols) <= fields:
+            return f"{file}: missing key column"
+        for n, row in enumerate(records, 1):
+            for col in cols:
+                value = row.get(col)
+                if value is None or (isinstance(value, str) and not value.strip()):
+                    return f"{file}: empty key {col} at record {n}"
+    return None
+
+
+def keyed(file, records, cols):
+    data = {}
+    for n, row in enumerate(records, 1):
         key = []
-        for col in args.key:
-            v = row.get(col)
-            if v is None or v == "" or isinstance(v, (dict, list)):
-                raise ValueError(f"{file}: missing or nonscalar key {col} at record {n}")
+        for col in cols:
+            v = row[col]
+            if isinstance(v, (dict, list)):
+                raise ValueError(f"{file}: nonscalar key {col} at record {n}")
             key.append((type(v).__name__, v))
         key = tuple(key)
         if key in data:
             raise ValueError(f"{file}: duplicate key at record {n}")
         data[key] = row
-    if fields and not set(args.key) <= fields:
-        raise ValueError(f"{file}: missing key column")
-    return data, fields - set(args.ignore)
+    return data
 
 
 def same(a, b):
@@ -166,6 +183,7 @@ def main():
     p.add_argument("before", type=Path)
     p.add_argument("after", type=Path)
     p.add_argument("-k", "--key", action="append", required=True, help="repeat for composite key")
+    p.add_argument("--fallback-key", action="append", help="alternate key for both files if a primary value is missing")
     p.add_argument("--ignore", action="append", default=[])
     p.add_argument("--numeric", action="append", default=[], help="decimal column, repeatable")
     p.add_argument("--atol", default="0", help="absolute tolerance for --numeric columns")
@@ -178,11 +196,24 @@ def main():
         p.error("invalid tolerance")
     if not args.atol.is_finite() or args.atol < 0 or (args.atol and not args.numeric):
         p.error("use nonnegative --atol with --numeric")
-    if set(args.key) & (set(args.ignore) | set(args.numeric)) or args.examples < 0:
+    keys = args.key + (args.fallback_key or [])
+    if any(not name.strip() for name in keys):
+        p.error("use nonempty column names")
+    if set(keys) & (set(args.ignore) | set(args.numeric)) or args.examples < 0:
         p.error("key columns cannot be ignored or rounded; examples must be nonnegative")
     csv.field_size_limit(max(csv.field_size_limit(), 16 * 1024 * 1024))
-    a, fa = keyed(args.before, args)
-    b, fb = keyed(args.after, args)
+    inputs = [load(args.before), load(args.after)]
+    # Choose one identity scheme before building either index.
+    reason = missing(inputs, args.key)
+    if reason:
+        if not args.fallback_key:
+            raise ValueError(reason)
+        args.key = args.fallback_key
+        if problem := missing(inputs, args.key):
+            raise ValueError("fallback: " + problem)
+    a, b = (keyed(file, records, args.key) for file, _, records in inputs)
+    fa, fb = (fields - set(args.ignore) for _, fields, _ in inputs)
+    del inputs
     if unknown := set(args.numeric) - (fa | fb):
         p.error(f"unknown numeric field {sorted(unknown)[0]}")
     changes, counts = [], Counter()
@@ -204,7 +235,8 @@ def main():
                 changes.append("~ " + describe(key, args) + " " + " ".join(map(item, cols)))
     added, removed = b.keys() - a.keys(), a.keys() - b.keys()
     out = [f"added={len(added)} removed={len(removed)} changed={changed} "
-           f"unchanged={len(a) - len(removed) - changed} examples<={args.examples}/kind"]
+           f"unchanged={len(a) - len(removed) - changed} examples<={args.examples}/kind "
+           f"key={','.join(args.key)} fallback={'yes' if reason else 'no'}"]
     if fa != fb:
         out.append(f"columns +{sorted(fb-fa)} -{sorted(fa-fb)}")
     if counts:

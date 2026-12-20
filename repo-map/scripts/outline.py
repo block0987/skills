@@ -56,19 +56,19 @@ IGNORE = {".git", ".svn", ".hg", ".tox", ".nox", "node_modules", "venv", ".venv"
           "dist", "build", "target", "coverage", ".gradle", ".idea", "vendor", ".turbo"}
 
 
-def walk(root):
+def walk(root, excluded):
     def fail(exc):
         raise exc
 
     for here, dirs, files in os.walk(root, onerror=fail):
-        dirs[:] = sorted(d for d in dirs if d not in IGNORE)
+        dirs[:] = sorted(d for d in dirs if d not in IGNORE and d not in excluded)
         for name in sorted(files):
             file = Path(here) / name
             if not file.is_symlink() and file.is_file():
                 yield file.relative_to(root)
 
 
-def paths(root, filesystem):
+def paths(root, filesystem, excluded):
     if not filesystem and shutil.which("git"):
         result = subprocess.run(["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"],
                                 capture_output=True)
@@ -79,8 +79,9 @@ def paths(root, filesystem):
             if ls.returncode:
                 raise ValueError(ls.stderr.decode("utf-8", "replace"))
             names = {Path(os.fsdecode(k)) for k in ls.stdout.split(b"\0") if k}
-            return "git", sorted(n for n in names if (root/n).is_file() and not (root/n).is_symlink())
-    return "walk", list(walk(root))
+            return "git", sorted(n for n in names if not excluded.intersection(n.parts[:-1])
+                                 and (root/n).is_file() and not (root/n).is_symlink())
+    return "walk", list(walk(root, excluded))
 
 
 def mix(counter):
@@ -100,10 +101,22 @@ def main():
     p.add_argument("--ext", action="append", help="filter by suffix, repeatable")
     p.add_argument("--files", action="store_true", help="print a focused list of file names")
     p.add_argument("--walk", action="store_true", help="use filesystem traversal with built-in excludes")
+    p.add_argument("--exclude-dir", action="append", default=[], metavar="NAME",
+                   help="omit directories with this exact name at any depth, repeatable")
+    p.add_argument("--include-hatch-browser", action="store_true")
     args = options(p)
     if args.depth < 0 or not args.root.is_dir():
         p.error("choose a directory and nonnegative depth")
-    mode, names = paths(args.root.resolve(), args.walk)
+    excluded = set(args.exclude_dir)
+    if any(d in {"", ".", ".."} or "/" in d or "\\" in d for d in excluded):
+        p.error("--exclude-dir takes a directory name, not a path")
+    if not args.include_hatch_browser:
+        excluded.add(".hatch-browser")
+    root = args.root.resolve()
+    if root.name in excluded:
+        emit(args, ["scan=excluded files=0/0 groups=0 manifest-dirs=0 entry-hints=0"])
+        return
+    mode, names = paths(root, args.walk, excluded)
     focus = {"." + x.lower().lstrip(".") for x in args.ext or []}
     groups, markers = defaultdict(Counter), defaultdict(list)
     starts, files = [], []

@@ -17,3 +17,5 @@ python "$SKILL_DIR/scripts/outline.py" src --ext py --files
 Git lists present tracked and nonignored untracked files. The filesystem fallback skips common build and dependency directories. Entry points are filename hints.
 
 Limit output with `--budget N` characters. Resume unchanged input with the printed `--offset N`.
+
+Both scanners skip `.hatch-browser` unless `--include-hatch-browser` is specified. Repeat `--exclude-dir generated` for other exact directory names, including tracked content.
