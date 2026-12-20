@@ -1,0 +1,4 @@
+interface:
+  display_name: "Public X Posts"
+  short_description: "Read an individual public X post or thread"
+  default_prompt: "Use $x-post-reader to read an individual public X post or thread."

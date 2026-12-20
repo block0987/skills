@@ -1,0 +1,4 @@
+interface:
+  display_name: "Template Overlap"
+  short_description: "Compare article bodies for shared editorial templates"
+  default_prompt: "Use $template-overlap to compare article bodies for shared editorial templates."

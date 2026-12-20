@@ -1,0 +1,4 @@
+interface:
+  display_name: "Page Metadata"
+  short_description: "Trace bylines, canonical URLs and publication dates"
+  default_prompt: "Use $page-metadata to trace bylines, canonical URLs and publication dates."

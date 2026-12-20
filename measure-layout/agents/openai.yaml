@@ -1,0 +1,4 @@
+interface:
+  display_name: "Layout Measurements"
+  short_description: "Capture boxes and text baselines in a local browser"
+  default_prompt: "Use $measure-layout to capture boxes and text baselines in a local browser."

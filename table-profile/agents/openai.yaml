@@ -1,0 +1,4 @@
+interface:
+  display_name: "Table Profile"
+  short_description: "Profile CSV and TSV columns in a streaming pass"
+  default_prompt: "Use $table-profile to profile CSV and TSV columns in a streaming pass."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mail Digest"
+  short_description: "Collapse repeated quotations in EML and mbox threads"
+  default_prompt: "Use $mail-digest to collapse repeated quotations in EML and mbox threads."

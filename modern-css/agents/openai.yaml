@@ -1,0 +1,4 @@
+interface:
+  display_name: "Modern CSS"
+  short_description: "Find CSS simplifications and check browser support"
+  default_prompt: "Use $modern-css to find CSS simplifications and check browser support."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Modern HTML"
+  short_description: "Locate native HTML alternatives and image issues"
+  default_prompt: "Use $modern-html to locate native HTML alternatives and image issues."

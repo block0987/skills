@@ -1,0 +1,4 @@
+interface:
+  display_name: "Affiliate Links"
+  short_description: "Identify paid links and Japanese referral networks"
+  default_prompt: "Use $affiliate-links to identify paid links and Japanese referral networks."

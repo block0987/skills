@@ -1,0 +1,4 @@
+interface:
+  display_name: "Web Baseline"
+  short_description: "Refresh and inspect WebDX browser availability data"
+  default_prompt: "Use $web-baseline to refresh and inspect WebDX browser availability data."

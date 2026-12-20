@@ -1,0 +1,4 @@
+interface:
+  display_name: "Page Changes"
+  short_description: "Compare meaningful text and links across snapshots"
+  default_prompt: "Use $page-changes to compare meaningful text and links across snapshots."

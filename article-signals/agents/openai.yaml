@@ -1,0 +1,4 @@
+interface:
+  display_name: "Article Signals"
+  short_description: "Inspect AI disclosures and note publishing context"
+  default_prompt: "Use $article-signals to inspect AI disclosures and note publishing context."

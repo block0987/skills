@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nested Corner Radii"
+  short_description: "Compute concentric corner radii from measured insets"
+  default_prompt: "Use $nested-radii to compute concentric corner radii from measured insets."

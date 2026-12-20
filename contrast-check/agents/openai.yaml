@@ -1,0 +1,4 @@
+interface:
+  display_name: "Text Contrast"
+  short_description: "Measure contrast from solid composited backgrounds"
+  default_prompt: "Use $contrast-check to measure contrast from solid composited backgrounds."
