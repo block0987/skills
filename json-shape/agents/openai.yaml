@@ -1,4 +1,0 @@
-interface:
-  display_name: "JSON Shape"
-  short_description: "Profile JSON paths, types and missing fields"
-  default_prompt: "Use $json-shape to inspect this payload and identify optional and nullable fields."

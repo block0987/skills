@@ -1,0 +1,4 @@
+interface:
+  display_name: "Task Diagnostics"
+  short_description: "Bound command execution and inspect failures from logs"
+  default_prompt: "Use $run-task to run this command once and show the first actionable diagnostic."

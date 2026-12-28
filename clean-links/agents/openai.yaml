@@ -1,4 +1,0 @@
-interface:
-  display_name: "Clean Links"
-  short_description: "Group duplicate URLs and preserve signed queries"
-  default_prompt: "Use $clean-links to group duplicate URLs and preserve signed queries."

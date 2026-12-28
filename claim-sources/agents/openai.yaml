@@ -1,4 +1,0 @@
-interface:
-  display_name: "Claim Sources"
-  short_description: "Map quantitative claims to nearby linked sources"
-  default_prompt: "Use $claim-sources to map quantitative claims to nearby linked sources."

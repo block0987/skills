@@ -1,0 +1,4 @@
+interface:
+  display_name: "Data Inspection"
+  short_description: "Profile exports and compare records by stable keys"
+  default_prompt: "Use $inspect-data to identify missing fields and compare the changed records in these exports."

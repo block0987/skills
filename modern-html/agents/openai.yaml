@@ -1,4 +1,0 @@
-interface:
-  display_name: "Modern HTML"
-  short_description: "Group HTML findings by fix with sample lines"
-  default_prompt: "Use $modern-html to find repeated markup issues and show a source line for each distinct fix."

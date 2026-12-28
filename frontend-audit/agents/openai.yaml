@@ -1,0 +1,4 @@
+interface:
+  display_name: "Frontend Audit"
+  short_description: "Check baseline alignment, spacing and layout instability"
+  default_prompt: "Use $frontend-audit to locate unintended shifts and uneven gaps, then verify fixes at the affected widths."

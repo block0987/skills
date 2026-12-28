@@ -1,0 +1,4 @@
+interface:
+  display_name: "Document Search"
+  short_description: "Find passages, cells and messages in local exports"
+  default_prompt: "Use $read-documents to find the relevant passages and cite their pages or cell addresses."

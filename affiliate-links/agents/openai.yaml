@@ -1,4 +1,0 @@
-interface:
-  display_name: "Affiliate Links"
-  short_description: "Find referral indicators and disclosure lines"
-  default_prompt: "Use $affiliate-links to group possible affiliate links by network and cite a sample line for each."

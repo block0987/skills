@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Navigation"
+  short_description: "Trace symbols and callers before opening large sources"
+  default_prompt: "Use $navigate-code to locate the implementation and the tests affected by this edit."

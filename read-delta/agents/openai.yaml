@@ -1,4 +1,0 @@
-interface:
-  display_name: "Incremental Log Reader"
-  short_description: "Read appended UTF-8 log bytes without replay"
-  default_prompt: "Use $read-delta to read from the saved cursor and note any gaps or partial lines."

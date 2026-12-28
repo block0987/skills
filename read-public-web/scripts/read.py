@@ -3,6 +3,7 @@
 import argparse
 import json
 import sys
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from http.client import HTTPException
@@ -308,6 +309,47 @@ def run(a):
     return output
 
 
+def saved(url, path):
+    """Read the requested post only, without performing any network operations."""
+    target = posts.identify(url)
+    if not target:
+        raise ValueError("expected a public post URL")
+    handle, sid = target
+    data = json.loads(path.read_text("utf-8-sig"))
+    if not isinstance(data, dict):
+        raise ValueError("expected a JSON object")
+    if data.get("mode") == "post":
+        if data.get("requested_id") != sid:
+            raise ValueError("snapshot ID differs from target")
+        sources = data["sources"]
+    else:
+        via = "oembed" if "html" in data else "md"
+        sources = {via: posts.posts(via, data, sid, 0)}
+    bodies = {}
+    authors = set()
+    for via, info in sources.items():
+        row = info.get("post")
+        if not row:
+            continue
+        pair = posts.identify(row["url"]) if row.get("url") else None
+        if ("id" in row and str(row["id"]) != sid or row.get("url") and (not pair or pair[1] != sid)
+                or not pair and "id" not in row):
+            raise ValueError("unverified or inconsistent record ID")
+        author = row.get("author") or (pair[0] if pair else "?")
+        authors.add(author.lower())
+        if pair and pair[0] != "i":
+            authors.add(pair[0].lower())
+        text = (row.get("article") or {}).get("body") or row.get("text")
+        if isinstance(text, str) and text.strip():
+            bodies.setdefault((author.lower(), text.strip()), []).append(via)
+    if not bodies:
+        raise ValueError("no matching post text")
+    if len(authors) > 1 or handle.lower() != "i" and handle.lower() not in authors:
+        print("author conflict: verify attribution")
+    for (author, text), via in bodies.items():
+        print(f"@{author} [{','.join(via)}] {text}")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     arg = p.add_mutually_exclusive_group(required=True)
@@ -325,7 +367,16 @@ def main():
     p.add_argument("--at", metavar="YYYYMMDD", help="look up a public Wayback snapshot link")
     p.add_argument("--via", help="use a single source shown by --plan")
     p.add_argument("--plan", action="store_true", help="list URLs without making requests")
+    p.add_argument("--saved", "--file", type=Path, help="read matching X post from local JSON only")
+    p.add_argument("--save", type=Path, help="save full response to a new JSON file and print a summary")
     a = p.parse_args()
+    if a.saved:
+        if not a.url or any((a.save,a.paywall,a.thread,a.plan,a.author,a.at,a.both,a.via)):
+            p.error("use --saved FILE with just a post URL")
+        try:
+            return saved(a.url,a.saved)
+        except (OSError,ValueError,AttributeError,TypeError,KeyError,RecursionError) as exc:
+            sys.exit(f"invalid snapshot: {str(exc)[:200]}")
     if a.paywall and (a.search is not None or a.thread or a.at or a.both):
         p.error("use --paywall with a public URL or DOI, optionally --plan or --via")
     if not 1 <= a.limit <= 30 or (a.author and a.search is None):
@@ -338,7 +389,18 @@ def main():
         output = run(a)
     except ValueError as exc:
         p.error(str(exc))
-    print(json.dumps(output, ensure_ascii=False, indent=2))
+    if a.save:
+        try:
+            with a.save.open("x", encoding="utf-8") as f:
+                json.dump(output, f, ensure_ascii=False)
+        except OSError as exc:
+            sys.exit(str(exc))
+        print(f"{output['mode']} saved={a.save}")
+        for via,item in output.get("sources",{}).items():
+            print(via, item.get("http","-"), ", ".join(k for k in
+                  ("candidate","candidates","post","snapshot_link","error") if item.get(k)) or "no body")
+    else:
+        print(json.dumps(output, ensure_ascii=False, indent=2))
     if not a.plan and not any(
         any(s.get(k) for k in ("candidate", "index_entry", "candidates", "post", "snapshot_link"))
         for s in output["sources"].values()

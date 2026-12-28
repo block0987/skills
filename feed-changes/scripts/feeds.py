@@ -12,38 +12,10 @@ from pathlib import Path
 import sqlite3
 import sys
 import xml.etree.ElementTree as ET
+from output import options, emit
+from links import clean
 
 MARKER = 0x46454431
-
-
-def options(p):
-    p.add_argument("--budget", type=int, default=2800, help="output characters")
-    p.add_argument("--offset", type=int, default=0, help="character offset on unchanged output")
-    a = p.parse_intermixed_args()
-    if a.budget < 160 or a.offset < 0:
-        p.error("use --budget >= 160 and --offset >= 0")
-    return a
-
-
-def emit(a, rows):
-    skip, left, buf = a.offset, a.budget, []
-    for line in rows:
-        line = str(line) + "\n"
-        if skip >= len(line):
-            skip -= len(line)
-            continue
-        line, skip = line[skip:], 0
-        buf.append(line[:left])
-        left -= len(line)
-        if left < 0:
-            break
-    text = "".join(buf)
-    if left < 0:
-        cut = a.budget - 44
-        nl = text.rfind("\n", cut//2, cut)
-        cut = nl + 1 if nl >= 0 else cut
-        text = text[:cut] + f"\n[more: --offset {a.offset + cut}]\n"
-    sys.stdout.buffer.write(text.encode("utf-8", "backslashreplace"))
 
 
 class Plain(HTMLParser):
@@ -175,7 +147,8 @@ def main():
     p.add_argument("--ack", action="store_true")
     p.add_argument("--save", type=Path, help="new JSONL file for all changes")
     p.add_argument("--summary", action="store_true", help="one row per feed with new, revised and duplicate counts")
-    a = options(p)
+    p.add_argument("--clean-links", action="store_true", help="deduplicate by tracking-free URL, retain original in JSONL")
+    a = options(p, intermixed=True)
     if a.ack and (not a.state or not a.save or a.offset):
         p.error("ack requires --state, a new --save path and no offset")
     if a.state and a.save and a.state.resolve() == a.save.resolve():
@@ -200,6 +173,11 @@ def main():
             for ident, title, link, detail, date in checked_rows(path):
                 count += 1
                 key = link or (str(path.resolve()) + "::" + (ident or title))
+                if a.clean_links and link:
+                    try:
+                        key = clean(link, False)
+                    except ValueError:
+                        pass  # retain non-HTTP identifiers verbatim
                 if not (link or ident or title):
                     raise ValueError(f"unidentifiable entry in {path.name}")
                 if a.identity == "id" and ident:

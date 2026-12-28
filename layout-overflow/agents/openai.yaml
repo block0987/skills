@@ -1,4 +1,0 @@
-interface:
-  display_name: "Layout Overflow"
-  short_description: "Trace clipping and overflow across viewport widths"
-  default_prompt: "Use $layout-overflow to trace clipping and overflow across viewport widths."

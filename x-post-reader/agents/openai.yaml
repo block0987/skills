@@ -1,4 +1,0 @@
-interface:
-  display_name: "Saved X Post"
-  short_description: "Extract one X post from a saved response"
-  default_prompt: "Use $x-post-reader to read the requested post from this capture and flag any conflicting attribution."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Workspace Handoff"
+  short_description: "Verify changed files and prepare a portable handoff"
+  default_prompt: "Use $workspace-handoff to identify which deliverables changed and verify them before handoff."
