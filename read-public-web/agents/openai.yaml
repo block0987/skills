@@ -1,0 +1,13 @@
+interface:
+  display_name: 公開投稿・記事の取得
+  short_description: Xの投稿や直接開けない記事を取得し、有料記事や論文の公開版も探します
+  default_prompt: $read-public-web でこのURLの本文を確認し、購読が必要なら公開版を探して出典と要点をまとめてください。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
