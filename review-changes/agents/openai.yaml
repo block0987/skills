@@ -1,0 +1,4 @@
+interface:
+  display_name: "Change Review"
+  short_description: "Connect Git hunks to test failures and uncovered lines"
+  default_prompt: "Use $review-changes to check this change for uncovered additions and test regressions."

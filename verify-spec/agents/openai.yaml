@@ -1,0 +1,4 @@
+interface:
+  display_name: "Specification Verification"
+  short_description: "Check implementations with properties and mutation tests"
+  default_prompt: "Use $verify-spec to test this implementation against its requirements, strengthen weak tests and replay counterexamples."

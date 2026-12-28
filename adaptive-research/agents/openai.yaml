@@ -1,0 +1,4 @@
+interface:
+  display_name: "Adaptive Research"
+  short_description: "Check everyday facts and investigate uncertain decisions"
+  default_prompt: "Use $adaptive-research to compare these options for my situation and check what could change the choice."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Batch Queue"
+  short_description: "Claim JSONL items and resume interrupted batches"
+  default_prompt: "Use $lease-queue to split this local JSONL batch between workers and collect results in source order."

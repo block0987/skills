@@ -1,0 +1,4 @@
+interface:
+  display_name: "Saved Page Analysis"
+  short_description: "Read saved articles and trace claims to nearby evidence"
+  default_prompt: "Use $inspect-page to extract the relevant passages and verify which claims have adjacent references."

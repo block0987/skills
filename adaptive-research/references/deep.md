@@ -1,25 +1,21 @@
-# Deep research addendum
+# Extended investigations
 
-Read only when a complex research task benefits from these procedures. The core SKILL.md budget and evidence requirements remain in force.
+Use the sections relevant to the question. Preserve the original scope and any user-defined limits.
 
-## Coverage and exploration
+## Search and reassessment
 
-Define a small set of essential questions tied to the user's constraints before exploring. Include a potential failure mode or disconfirming condition when the task involves causal claims, selection or evaluation. Do not quietly weaken requirements to make them easier to resolve. A revised scope must preserve the original requirements or explicitly disclose changes.
+Separate decisive questions from background. Start with an authoritative record and an independent route to observations or criticism. Use terms from the original language or jurisdiction. Follow new terminology into citations, implementation history or comparable cases. When results repeat, switch evidence type.
 
-Start with independent entry points: domain-native terminology plus either a review, original implementation, practitioner or authoritative index. Use new terminology, citations backwards and forwards, authors and venues as leads. For cross-language work, choose languages based on the origin of the subject, local terminology and evidence gaps; record searched languages only when relevant. If a relevant search yields duplicates, switch to a genuinely different channel or method. No fixed saturation percentage establishes recall.
+After each pass, identify which plausible finding would still change the answer. Pursue that gap, narrow an unsupported claim or finish. Track only the necessary claim, locator, date or version, shared data origin and limitation. Distinguish full text, excerpts and unavailable material. Reopen just the passage needed to resolve a discrepancy.
 
-Keep a sparse ledger for material claims, not a transcript of all tool results:
+## Comparisons and causes
 
-| Claim / condition | Source and locator | Provenance family | Access | Finding and limitations | Status |
-|---|---|---|---|---|---|
-| ... | URL, section/date/version | common data or author group | full/excerpt/abstract/unavailable | concise factual note | supported / mixed / missing |
+Apply the same eligibility rules and measurements to competing options. Normalize units and baselines. Test sensitivity to uncertain inputs around the decision boundary. For a proposed cause, identify a result that would favor a rival explanation and seek it. Distinguish measured behavior from documentation and inference.
 
-For numerical comparisons, align units, population, version, baseline and metric; avoid pooling incompatible estimates. For systematic reviews, define eligibility, retrieval sources, deduplication, screening, risk of bias and synthesis method before screening; report departures. Do not claim a systematic review or meta-analysis if these steps could not be performed. For ranking or product choices, establish hard constraints first, then compare eligible candidates on the user's outcome, separating marketing claims from measurements.
+## Literature synthesis
 
-## Verification and stopping
+For a systematic review, define the retrieval sources, inclusion criteria, deduplication, screening, risk assessment and synthesis method before screening. Track deviations. Count duplicate cohorts once. Pool estimates only when outcomes and designs permit meaningful comparison. Identify sensitivity to exclusions and missing results.
 
-For each decisive claim, check whether the source actually entails it, whether it applies to this case, and whether a credible contrary result was considered. Re-open only the sections needed to resolve discrepancies. Do not demand a counterargument for a deterministic fact if the primary source is decisive.
+## Delivery
 
-At the end of each round choose one action: finish (coverage adequate), redirect (new path likely resolves a material gap), or stop incomplete (budget, access, diminishing returns). Keep the highest-value remaining search first. If uncertainty remains, distinguish missing evidence from mixed evidence and inaccessible evidence. Report material limitations and avoid claiming exhaustive coverage unless the retrieval scope is demonstrably exhaustive.
-
-Return the user's requested artifact or answer. For a research report, briefly describe sources/languages, evidence coverage, contradictions and residual uncertainty. Save the ledger only on request or when needed for an explicitly persistent project.
+For an audit, summarize coverage and unresolved contradictions. Distinguish conflicting evidence from gaps in access. Claim exhaustive coverage only for a defined, checked universe. Keep notes internal unless the user requests a record.

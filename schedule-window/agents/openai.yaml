@@ -1,0 +1,4 @@
+interface:
+  display_name: "Schedule Window"
+  short_description: "Find shared work hours around calendar events"
+  default_prompt: "Use $schedule-window to find an available meeting time using the supplied schedules and calendars."

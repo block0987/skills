@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feed Changes"
+  short_description: "Count new and revised entries in local feeds"
+  default_prompt: "Use $feed-changes to preview new and revised counts per feed without advancing the history."
