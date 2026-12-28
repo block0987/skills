@@ -1,0 +1,4 @@
+interface:
+  display_name: "Time Zone Overlap"
+  short_description: "Find overlapping local work hours across time zones"
+  default_prompt: "Use $time-overlap to find overlapping local work hours across time zones."

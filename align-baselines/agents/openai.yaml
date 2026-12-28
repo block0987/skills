@@ -1,0 +1,4 @@
+interface:
+  display_name: "Baseline Alignment"
+  short_description: "Measure baseline deviation and spacing misalignment"
+  default_prompt: "Use $align-baselines to measure baseline deviation and spacing misalignment."

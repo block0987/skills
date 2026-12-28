@@ -1,0 +1,4 @@
+interface:
+  display_name: "Notebook Source"
+  short_description: "Read and diff notebook cells without output blobs"
+  default_prompt: "Use $slice-notebook to show which notebook cells changed and read only the relevant source."

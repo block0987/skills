@@ -1,0 +1,4 @@
+interface:
+  display_name: "Alternate Web Formats"
+  short_description: "Find public reading routes and publisher feeds"
+  default_prompt: "Use $web-alternates to find public reading routes and publisher feeds."

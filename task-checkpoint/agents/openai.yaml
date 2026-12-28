@@ -1,0 +1,4 @@
+interface:
+  display_name: "Task Checkpoint"
+  short_description: "Resume work with verified inputs and saved next steps"
+  default_prompt: "Use $task-checkpoint to check the saved handoff against the current files before resuming."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "HTML Tables"
+  short_description: "Extract spanned HTML tables into rectangular CSV"
+  default_prompt: "Use $html-tables to extract spanned HTML tables into rectangular CSV."

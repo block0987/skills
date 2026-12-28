@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feed Changes"
+  short_description: "Track new and revised articles across local feeds"
+  default_prompt: "Use $feed-changes to track new and revised articles across local feeds."

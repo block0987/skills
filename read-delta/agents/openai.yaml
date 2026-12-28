@@ -1,0 +1,4 @@
+interface:
+  display_name: "Incremental Log Reader"
+  short_description: "Read only new bytes from a growing UTF-8 log"
+  default_prompt: "Use $read-delta to check the new output since the last read without replaying older lines."

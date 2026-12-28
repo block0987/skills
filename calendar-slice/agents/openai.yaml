@@ -1,0 +1,4 @@
+interface:
+  display_name: "Calendar Window"
+  short_description: "Expand local iCalendar events within a date range"
+  default_prompt: "Use $calendar-slice to expand local iCalendar events within a date range."

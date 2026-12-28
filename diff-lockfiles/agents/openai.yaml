@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lockfile Diff"
+  short_description: "Compare resolved versions across npm and TOML locks"
+  default_prompt: "Use $diff-lockfiles to summarize version changes between the two dependency lockfiles."

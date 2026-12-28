@@ -1,0 +1,4 @@
+interface:
+  display_name: "SQLite Schema"
+  short_description: "Map SQLite tables and compare schema versions"
+  default_prompt: "Use $inspect-sqlite to identify related SQLite tables, their keys and indexes."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Repository Map"
+  short_description: "Map source directories and find project entry points"
+  default_prompt: "Use $repo-map to locate project roots, source directories and tests in this repository."

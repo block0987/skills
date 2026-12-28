@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pointer Targets"
+  short_description: "Find undersized and crowded interactive controls"
+  default_prompt: "Use $pointer-targets to find undersized and crowded interactive controls."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "PDF Passages"
+  short_description: "Locate short cited excerpts in text-based PDF files"
+  default_prompt: "Use $pdf-passages to locate short cited excerpts in text-based PDF files."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git Hunk Review"
+  short_description: "Index Git changes and read individual hunks"
+  default_prompt: "Use $review-hunks to show the changed regions and expand the patch for the main fix."

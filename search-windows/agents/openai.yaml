@@ -1,0 +1,4 @@
+interface:
+  display_name: "Search Windows"
+  short_description: "Group ripgrep hits into compact source windows"
+  default_prompt: "Use $search-windows to find call sites and show the surrounding code without overlap."
