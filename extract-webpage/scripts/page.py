@@ -152,6 +152,8 @@ class Page(HTMLParser):
             self.close()
             self.flush()
             self.response.check(" ".join(row[2] for row in self.blocks))
+            if not any(row[2] for row in self.blocks) and not (self.links or self.meta or self.ld):
+                unavailable("no-static-content")
         else:
             for n,s in enumerate(source.splitlines(), 1):
                 if s.strip():
@@ -288,10 +290,15 @@ def url(base, href):
 def rows(reader, args):
     primary = not args.all and reader.best > 0
     rows_ = reader.blocks if args.all else reader.content()
-    blocks = [(rank, text, links) for _, _, text, links, rank in rows_ if text]
+    blocks = [(tag, text, links) for _, tag, text, links, _ in rows_ if text]
+    if not blocks:
+        unavailable("no-static-body")
     selected = set()
     needle = args.find.casefold()
-    if needle:
+    if args.headings:
+        selected = [i for i, (tag, body, _) in enumerate(blocks)
+                    if tag in {"h1", "h2", "h3", "h4", "h5", "h6"} and needle in body.casefold()]
+    elif needle:
         for i, (_, body, _) in enumerate(blocks):
             if needle in body.casefold():
                 selected.update(range(max(0, i-args.context), min(len(blocks), i+args.context+1)))
@@ -300,7 +307,7 @@ def rows(reader, args):
     yield f"scope={'primary' if primary else 'body'} blocks={len(blocks)} shown={len(selected)}"
     links = {}
     for i in sorted(selected):
-        _, body, refs = blocks[i]
+        tag, body, refs = blocks[i]
         marks = []
         if args.links:
             for href in refs:
@@ -308,7 +315,8 @@ def rows(reader, args):
                 if dest:
                     marks.append(links.setdefault(dest, len(links)+1))
         suffix = "".join(f" [{k}]" for k in dict.fromkeys(marks))
-        yield f"{i+1}|{body}{suffix}"
+        prefix = tag + " " if args.headings else ""
+        yield f"{i+1}|{prefix}{body}{suffix}"
     for link, i in links.items():
         yield f"[{i}] {link}"
 
@@ -322,6 +330,7 @@ def main():
     p.add_argument("--links", action="store_true")
     p.add_argument("--all", action="store_true", help="include non-primary body content")
     p.add_argument("--encoding", help="override input text encoding")
+    p.add_argument("--headings", action="store_true", help="list section headings with original block numbers")
     args = paging(p)
     if args.context < 0:
         p.error("use nonnegative context")

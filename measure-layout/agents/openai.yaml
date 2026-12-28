@@ -1,4 +1,4 @@
 interface:
   display_name: "Layout Measurements"
-  short_description: "Capture boxes and text baselines in a local browser"
-  default_prompt: "Use $measure-layout to capture boxes and text baselines in a local browser."
+  short_description: "Capture or inspect layout data across screen widths"
+  default_prompt: "Use $measure-layout to summarize the viewports and flag incomplete captures before checking individual boxes."

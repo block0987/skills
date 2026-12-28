@@ -189,6 +189,7 @@ def main():
     p.add_argument("--atol", default="0", help="absolute tolerance for --numeric columns")
     p.add_argument("--values", action="store_true", help="include changed scalar values")
     p.add_argument("--examples", type=int, default=5, help="examples per category, 0 for counts only")
+    p.add_argument("--field", action="append", help="compare only this field, repeatable")
     args = options(p)
     try:
         args.atol = Decimal(args.atol)
@@ -214,15 +215,22 @@ def main():
     a, b = (keyed(file, records, args.key) for file, _, records in inputs)
     fa, fb = (fields - set(args.ignore) for _, fields, _ in inputs)
     del inputs
+    focus = set(args.field or ())
+    if focus:
+        if unknown := focus - (fa | fb):
+            p.error(f"unknown or ignored field {sorted(unknown)[0]}")
+        fa &= focus
+        fb &= focus
     if unknown := set(args.numeric) - (fa | fb):
         p.error(f"unknown numeric field {sorted(unknown)[0]}")
     changes, counts = [], Counter()
+    selected, ignored = sorted(focus), set(args.ignore)
     changed = 0
     for key, row in a.items():
         if key not in b:
             continue
         other = b[key]
-        fields = sorted((row.keys() | other.keys()) - set(args.ignore))
+        fields = selected if focus else sorted((row.keys() | other.keys()) - ignored)
         cols = [c for c in fields if differs(row.get(c, MISSING), other.get(c, MISSING), c, args)]
         if cols:
             counts.update(cols)
@@ -237,6 +245,8 @@ def main():
     out = [f"added={len(added)} removed={len(removed)} changed={changed} "
            f"unchanged={len(a) - len(removed) - changed} examples<={args.examples}/kind "
            f"key={','.join(args.key)} fallback={'yes' if reason else 'no'}"]
+    if focus:
+        out.append("compared fields: " + ", ".join(sorted(focus)))
     if fa != fb:
         out.append(f"columns +{sorted(fb-fa)} -{sorted(fa-fb)}")
     if counts:

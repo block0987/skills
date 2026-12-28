@@ -1,16 +1,14 @@
 ---
 name: page-changes
-description: "Compare two saved versions of a web page, article or text file. Report changed passages and link targets while skipping navigation noise."
+description: "Compare saved pages and isolate changes to a term or link destination."
 ---
 
-# Page Changes
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-Compare UTF-8 files from the same URL. Use `--links` to include changed destinations. Read the printed old and new source lines to check context.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/changes.py" yesterday.html today.html --links
+python3 "$SKILL_DIR/scripts/changes.py" old.html new.html --links --find deadline
 ```
 
-UTF-8 is preferred. For legacy pages use `--encoding cp932`. Detected interstitials and empty inputs return `status=unavailable` with exit 3. Treat these as missing evidence.
+Compare captures of the same URL. Read both sides of matching regions. Omit `--find` for all edits. Source lines refer to each file separately. Use `--encoding cp932` if needed. Exit 3 means a capture was unavailable.
+
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

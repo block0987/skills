@@ -1,4 +1,4 @@
 interface:
   display_name: "VM Budget"
-  short_description: "Estimate worker counts for a constrained VM"
-  default_prompt: "Use $vm-budget to estimate safe parallelism from local CPU, memory and scratch capacity."
+  short_description: "Estimate worker counts from available resources"
+  default_prompt: "Use $vm-budget to estimate the worker limit and report the bottleneck and any missing programs."

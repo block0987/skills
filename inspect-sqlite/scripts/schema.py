@@ -91,6 +91,10 @@ def describe(db, cat, args):
     chosen = [args.table] if args.table else sorted(tables)
     yield f"tables={list(tables.values()).count('table')} views={list(tables.values()).count('view')}"
     for name in chosen:
+        if args.relations:
+            for _, detail in relations(db, name):
+                yield detail
+            continue
         cols = []
         for _, col, typ, nn, default, pk, hidden in db.execute(
                 "SELECT * FROM pragma_table_xinfo(?, 'main') ORDER BY cid", (name,)):
@@ -153,7 +157,10 @@ def main():
     p.add_argument("--indexes", action="store_true")
     p.add_argument("--ddl", action="store_true", help="show CREATE statements or their changes")
     p.add_argument("--before", type=Path, help="compare against this previous database")
+    p.add_argument("--relations", action="store_true", help="only foreign keys, including incoming for -t")
     args = options(p)
+    if args.relations and (args.ddl or args.before or args.indexes):
+        p.error("--relations is a schema view, optionally with --table")
     with closing(connect(args.database)) as db:
         now = catalog(db)
         if args.before:

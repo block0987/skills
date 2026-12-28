@@ -1,18 +1,14 @@
 ---
 name: affiliate-links
-description: "Trace affiliate and sponsored link evidence in saved HTML, including Japanese networks, Amazon tags and nested redirects. Separate advertising signals from ordinary tracking."
+description: "Inspect saved HTML for affiliate networks, nested referrals, sponsored links and disclosures."
 ---
 
-# Affiliate Links
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-Inspect links locally. Supply the original URL for relative targets.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/partner.py" review.html --base https://example.org/review/
+python3 "$SKILL_DIR/scripts/partner.py" review.html --base https://example.org/review/ --by-host
 ```
 
-Use the reported line and host to verify each finding. Commercial links and self-disclosures do not establish payment or factual reliability. No redirects are fetched.
+Read the sample line for each signal. Omit `--by-host` for locations. Counts include repeated links. Verify shorteners separately. These signals cannot establish payment. Use `--encoding cp932` for legacy HTML. Exit 3 means unavailable.
 
-UTF-8 is preferred. For legacy pages use `--encoding cp932`. Detected interstitials and empty inputs return `status=unavailable` with exit 3. Treat these as missing evidence.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

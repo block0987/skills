@@ -1,21 +1,14 @@
 ---
 name: repo-map
-description: "Orient in an unfamiliar repository or monorepo by grouping file counts, manifests and likely entry points before opening source."
+description: "Orient in a monorepo by directory size, manifests and candidate entry points."
 ---
 
-# Repository Map
-
-Use Python 3.11+ from the project. Substitute this skill’s directory for `$SKILL_DIR`.
-
-Start at the repository root and narrow to a directory or extension.
+Python 3.11+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python "$SKILL_DIR/scripts/outline.py" . --depth 2
-python "$SKILL_DIR/scripts/outline.py" src --ext py --files
+python3 "$SKILL_DIR/scripts/outline.py" . --ext py --largest 8
 ```
 
-Git lists present tracked and nonignored untracked files. The filesystem fallback skips common build and dependency directories. Entry points are filename hints.
+Drill into one directory with `src --files`. Omit filters to see manifest and entry hints. Git includes nonignored untracked files. The filesystem fallback skips common build folders. Both omit .hatch-browser by default and accept repeated `--exclude-dir NAME`.
 
-Limit output with `--budget N` characters. Resume unchanged input with the printed `--offset N`.
-
-Both scanners skip `.hatch-browser` unless `--include-hatch-browser` is specified. Repeat `--exclude-dir generated` for other exact directory names, including tracked content.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

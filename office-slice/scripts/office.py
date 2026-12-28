@@ -127,6 +127,8 @@ class Package:
 
     def extract(self, args):
         kind, parts = self.parts()
+        if args.columns is not None and (kind != "xlsx" or args.list):
+            raise ValueError("--columns requires worksheet data")
         if args.part is not None and not 1 <= args.part <= len(parts):
             raise ValueError("unknown part number")
         yield f"{kind} parts={len(parts)}"
@@ -150,6 +152,12 @@ class Package:
                     for c in node:
                         if tag(c) != "c":
                             continue
+                        if args.columns is not None:
+                            col = c.get("r", "").rstrip("0123456789").upper()
+                            if not col:
+                                raise ValueError("missing cell address for --columns")
+                            if col not in args.columns:
+                                continue
                         value = self.cell(c, args.formulas)
                         if value:
                             cells.append(c.get("r", "?") + ":" + value)
@@ -174,7 +182,13 @@ def main():
     p.add_argument("--find", default="")
     p.add_argument("--formulas", action="store_true", help="display stored formula text")
     p.add_argument("--max-mib", type=int, default=32, help="total XML bytes to decompress in MiB")
+    p.add_argument("--columns", help="XLSX column letters separated by commas, e.g. A,C,AA")
     args = paging(p)
+    if args.columns is not None:
+        args.columns = {s.strip().upper() for s in args.columns.split(",")}
+        if any(not s.isascii() or not s.isalpha() or len(s) > 3 or
+               (len(s) == 3 and s > "XFD") for s in args.columns):
+            p.error("expected column letters from A through XFD")
     if args.start < 1 or (args.end is not None and args.end < args.start) or args.max_mib < 1:
         p.error("use a positive range and XML budget")
     with zipfile.ZipFile(args.file) as z:

@@ -75,19 +75,6 @@ def views(a):
         raise ValueError("no matching viewport")
 
 
-def identify(nodes, key):
-    found = [n for n in nodes.values() if key in (n["id"], n["selector"])]
-    if len(found) != 1:
-        raise ValueError(f"expected one node matching {key}, got {len(found)}")
-    return found[0]
-
-
-def ancestors(nodes, n):
-    while n.get("parent"):
-        n = nodes[n["parent"]]
-        yield n
-
-
 def label(n):
     return f"{n['id']} {n['selector']}"
 
@@ -123,7 +110,7 @@ def analyze(a):
                                  for m in targets if m is not n), default=(math.inf, "none"))
                 if gap < -1e-7:
                     hits.append((gap, f"crowded {desc} peer={peer} spacing-deficit={-gap:.2f}px"))
-                else:
+                elif not a.crowded:
                     margin = f"{max(0,gap):.2f}px" if math.isfinite(gap) else "no-peer"
                     other.append(f"small with space {desc} peer={peer} margin={margin}")
             elif a.all:
@@ -140,7 +127,10 @@ def main():
     add_input(p)
     p.add_argument("--size", "--design-size", type=float, default=44, help="separate box-size goal in CSS px")
     p.add_argument("--all", action="store_true")
+    p.add_argument("--crowded", action="store_true", help="omit small targets with sufficient spacing")
     a = options(p)
+    if a.all and a.crowded:
+        p.error("choose --all or --crowded")
     if not math.isfinite(a.size) or a.size <= 0:
         p.error("expected a positive design size")
     emit(a, analyze(a))

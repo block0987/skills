@@ -1,19 +1,14 @@
 ---
 name: diff-lockfiles
-description: "Summarize dependency version and instance count changes in package-lock.json, Cargo.lock, uv.lock or poetry.lock during dependency review."
+description: "Review npm, Cargo, uv or Poetry lockfile version changes and duplicate installs."
 ---
 
-# Lockfile Diff
-
-Use Python 3.11+ from the project. Substitute this skill’s directory for `$SKILL_DIR`.
-
-Compare two files or a working file against a Git revision.
+Python 3.11+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python "$SKILL_DIR/scripts/locks.py" package-lock.json --base HEAD
-python "$SKILL_DIR/scripts/locks.py" old.lock uv.lock --package httpx
+python3 "$SKILL_DIR/scripts/locks.py" package-lock.json --base HEAD --duplicates
 ```
 
-Read `#` as count-only churn. This view omits sources, integrity and edges. npm skips workspace links and root records. TOML includes all package records.
+Start with splits and collapses across versions. Drop `--duplicates` for all changes or pass `old.lock uv.lock --package httpx`. The header covers all names. `#` marks count-only churn. Sources and integrity changes are outside scope. npm omits workspace links and root entries.
 
-Limit output with `--budget N` characters. Resume unchanged input with the printed `--offset N`.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

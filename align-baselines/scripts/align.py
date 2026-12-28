@@ -83,12 +83,6 @@ def identify(nodes, key):
     return found[0]
 
 
-def ancestors(nodes, n):
-    while n.get("parent"):
-        n = nodes[n["parent"]]
-        yield n
-
-
 def label(n):
     return f"{n['id']} {n['selector']}"
 
@@ -134,11 +128,13 @@ def analyze(a):
             if a.step:
                 target = a.origin + a.step * round((target - a.origin)/a.step)
             tested += len(row)
-            if not a.row and all(abs(n["baseline"] - target) <= a.tolerance for n in row):
+            if (not a.row or a.outliers) and all(abs(n["baseline"] - target) <= a.tolerance for n in row):
                 continue
             flagged += sum(abs(n["baseline"] - target) > a.tolerance for n in row)
             yield f"target={target:.2f}px"
             for n in row:
+                if a.outliers and abs(n["baseline"] - target) <= a.tolerance:
+                    continue
                 yield f"  {label(n)} y={n['baseline']:.2f} dy={target - n['baseline']:+.2f}px"
         yield f"measured={tested} beyond-tolerance={flagged}"
 
@@ -152,8 +148,10 @@ def main():
     p.add_argument("--origin", type=float, default=0)
     p.add_argument("--ref")
     p.add_argument("--tolerance", type=float, default=.5)
+    p.add_argument("--outliers", action="store_true", help="emit only offsets beyond the tolerance")
     a = options(p)
-    if (a.ref and not a.row) or a.tolerance < 0 or (a.step is not None and a.step <= 0):
+    if (a.ref and not a.row) or not math.isfinite(a.origin) or not 0 <= a.tolerance < math.inf or (
+            a.step is not None and not 0 < a.step < math.inf):
         p.error("use --ref with --row, nonnegative tolerance and positive grid step")
     emit(a, analyze(a))
 

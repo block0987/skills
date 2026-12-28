@@ -1,15 +1,14 @@
 ---
 name: contrast-check
-description: "Compute contrast ratios for CSS text over translucent solid backgrounds. Flag likely low-contrast text from measure-layout snapshots or compare two colors directly."
+description: "Measure solid text contrast from CSS colors or group repeated failures in measure-layout JSON."
 ---
 
-# Text Contrast
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-Pass hex or comma-separated rgb()/rgba(). The default canvas is opaque white. Snapshot thresholds use 4.5 for regular text and 3 for large text. Inspect skipped gradients, overlays, shadows, visual states and image backgrounds in a rendered view.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/contrast.py" --colors '#777' '#fff'
-python3 "$SKILL_DIR/scripts/contrast.py" view.json --width 390 --all
+python3 "$SKILL_DIR/scripts/contrast.py" view.json --group
 ```
+
+For one pair use `--colors "#777" "#fff"`. Remove `--group` for every failing selector. Defaults are 4.5 for normal and 3 for large text. Review skipped effects, images and overlays visually.
+
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

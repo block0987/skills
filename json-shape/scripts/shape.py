@@ -139,14 +139,16 @@ class Profile:
         yield (f"roots={self.counts[()].total()} paths={len(self.counts)} "
                f"depth-cut={self.cut} path-cap-skips={self.dropped}")
         for path, counts in self.counts.items():
-            name = "$" + "".join("[*]" if k is None else
-                                f"[{json.dumps(k, ensure_ascii=False)}]" for k in path)
-            types = " ".join(f"{k}={v}" for k, v in sorted(counts.items()))
             extra = ""
             if path and path[-1] is not None:
                 missing = self.counts[path[:-1]]["object"] - counts.total()
                 if missing:
                     extra += f" missing={missing}"
+            if self.args.issues and not (extra or "null" in counts or len(counts) > 1):
+                continue
+            name = "$" + "".join("[*]" if k is None else
+                                f"[{json.dumps(k, ensure_ascii=False)}]" for k in path)
+            types = " ".join(f"{k}={v}" for k, v in sorted(counts.items()))
             if path in self.sizes:
                 lo, hi = self.sizes[path]
                 extra += f" len={lo}..{hi}"
@@ -161,7 +163,10 @@ def main():
     p.add_argument("--get", metavar="POINTER", help="print a value instead of profiling")
     p.add_argument("--depth", type=int, default=6)
     p.add_argument("--max-paths", type=int, default=2500)
+    p.add_argument("--issues", action="store_true", help="only mixed, nullable or missing paths")
     args = options(p)
+    if args.issues and args.get is not None:
+        p.error("--issues requires a profile")
     if args.depth < 0 or args.max_paths < 1 or (args.at and args.get is not None):
         p.error("check depth, max paths, or select either --at or --get")
     stream = nullcontext(sys.stdin.buffer) if args.file == "-" else open(args.file, "rb")

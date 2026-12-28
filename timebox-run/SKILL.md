@@ -1,16 +1,12 @@
 ---
 name: timebox-run
-description: "Put a wall-clock or idle timeout on a local POSIX VM command and retain only bounded output, even when the command is very noisy."
+description: "Bound a noninteractive POSIX command by time and keep its output tail on failure."
 ---
 
-# Timed Command
-
-Run with Python 3.10+ from the task directory. Replace $SKILL_DIR with this skill’s directory.
-
-Pass an intended command as arguments after `--`. Standard input is closed. Use `--idle` only when silence indicates a stall.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/run.py" --timeout 90 --tail 2048 -- python3 analyze.py
+python3 "$SKILL_DIR/scripts/run.py" --timeout 90 --failure-only --tail 2048 -- python3 analyze.py
 ```
 
-Timeout returns 124 and signals the new process group. Detached processes may outlive the group. Otherwise check the child status. The tail combines stdout and stderr.
+Pass command arguments directly. Stdin is closed. Drop `--failure-only` for successful output. Use `--idle` only when silence means a stall. Timeout signals the process group and returns 124. Detached children can survive.

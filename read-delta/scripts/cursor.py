@@ -46,6 +46,7 @@ def main():
     p.add_argument("--raw", action="store_true", help="emit only the original payload bytes")
     p.add_argument("--budget", type=int, default=3000)
     p.add_argument("--byte-chunks", action="store_true", help="fill the budget across line boundaries")
+    p.add_argument("--tail", action="store_true", help="on first read only, start near EOF and skip older bytes")
     args = p.parse_args()
     path, pos = args.log.resolve(strict=True), args.cursor
     if not path.is_file() or pos.is_symlink() or pos.resolve() == path:
@@ -72,6 +73,13 @@ def main():
                 event = "rewritten"
             else:
                 start, event = old["offset"], "append"
+        if not old and args.tail and st.st_size > args.budget:
+            start = st.st_size - args.budget
+            stream.seek(start)
+            # Do not start in the middle of a UTF-8 sequence.
+            while start < st.st_size and (byte := stream.read(1)) and (byte[0] & 0xC0) == 0x80:
+                start += 1
+            event = "first-tail"
         stream.seek(max(0,start-1))
         continuation = start > 0 and stream.read(1) != b"\n"
         block = stream.read(min(args.budget, st.st_size - start))

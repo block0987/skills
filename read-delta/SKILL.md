@@ -1,18 +1,12 @@
 ---
 name: read-delta
-description: "Read only unseen UTF-8 log data between repeated VM polls. Detect truncation, file replacement and recent rewrites using a saved byte cursor."
+description: "Follow a growing UTF-8 log with a persistent cursor and detect rotation."
 ---
 
-# Incremental Log Reader
-
-Run with Python 3.10+ from the task directory. Replace $SKILL_DIR with this skill’s directory.
-
-Use one cursor per reader on a persistent local filesystem. Read again while `more` is true. Add `--peek` to leave the position unchanged or `--raw` for payload bytes only.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/cursor.py" worker.log --cursor worker.pos --budget 2048
+python3 "$SKILL_DIR/scripts/cursor.py" worker.log --cursor reader.pos --budget 2048
 ```
 
-The budget caps payload bytes. A pending UTF-8 suffix waits for the next write. Rotation restarts at byte zero. Sampled anchors cannot detect every in-place edit.
-
-By default a budget cut backs up to the last LF that fits. A single long line can span chunks. `midline` marks a partial end, `continuation` marks a partial start. Use `--byte-chunks` to fill each page up to a UTF-8 boundary.
+Add `--tail` only to skip older bytes on first use. Repeat while `more` is true. Join `midline` and `continuation` fragments. Pending bytes await a write. Use separate cursors per reader, `--peek` to preview or `--raw` for bytes. Rotation restarts at zero. Sampled anchors can miss rewrites.

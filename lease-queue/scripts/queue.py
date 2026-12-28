@@ -101,6 +101,13 @@ def perform(db, args):
     if action == "status":
         return json.dumps(status(db, now))
     if action == "export":
+        if args.id is not None:
+            row = db.execute("SELECT result FROM jobs WHERE id=?", (args.id,)).fetchone()
+            if not row:
+                raise ValueError("unknown job ID")
+            if row[0] is None:
+                raise ValueError("job not completed")
+            return '{"id":' + json.dumps(args.id, ensure_ascii=False) + ',"result":' + row[0] + "}"
         if not args.partial and db.execute("SELECT 1 FROM jobs WHERE result IS NULL LIMIT 1").fetchone():
             raise ValueError("incomplete batch; use --partial to export completed items")
         for key, data in db.execute("SELECT id,result FROM jobs WHERE result IS NOT NULL ORDER BY seq"):
@@ -142,7 +149,9 @@ def main():
         if name == "done":
             action.add_argument("result", type=Path)
     sub.add_parser("status")
-    sub.add_parser("export").add_argument("--partial", action="store_true")
+    export = sub.add_parser("export")
+    export.add_argument("--partial", action="store_true")
+    export.add_argument("--id", help="retrieve a single completed item, even during a batch")
     args = p.parse_args()
     if not 1 <= getattr(args, "seconds", 1) <= 604800:
         p.error("use a lease of 1 second to 7 days")

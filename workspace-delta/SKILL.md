@@ -1,17 +1,15 @@
 ---
 name: workspace-delta
-description: "Find newly created, modified, moved or missing files after VM jobs, including workspaces without Git. Compare content hashes across copies."
+description: "Detect created, changed, moved or missing files between two workspace snapshots."
 ---
 
-# Workspace Changes
-
-Run with Python 3.10+ from the task directory. Replace $SKILL_DIR with this skill’s directory.
-
-Keep the snapshot outside the scanned directory. Use the same root scope when comparing. Repeat `--exclude` for relative path globs.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
 python3 "$SKILL_DIR/scripts/delta.py" save results before.json
-python3 "$SKILL_DIR/scripts/delta.py" compare results before.json --budget 2000
+python3 "$SKILL_DIR/scripts/delta.py" compare results before.json --summary
 ```
 
-Moves are unique content matches. Links and cache directories are skipped. Every comparison reads the regular files. Page with `--offset` on unchanged input.
+Store the snapshot outside the scanned tree. Repeat `--exclude GLOB` at save time. Remove `--summary` for paths. Unique content matches suggest moves. Each scan reads regular files, skipping links and caches.
+
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

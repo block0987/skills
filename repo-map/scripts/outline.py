@@ -104,7 +104,10 @@ def main():
     p.add_argument("--exclude-dir", action="append", default=[], metavar="NAME",
                    help="omit directories with this exact name at any depth, repeatable")
     p.add_argument("--include-hatch-browser", action="store_true")
+    p.add_argument("--largest", type=int, metavar="N", help="top N directories by matching file count")
     args = options(p)
+    if args.largest is not None and (args.largest < 1 or args.files):
+        p.error("choose --files or --largest N with positive N")
     if args.depth < 0 or not args.root.is_dir():
         p.error("choose a directory and nonnegative depth")
     excluded = set(args.exclude_dir)
@@ -121,12 +124,12 @@ def main():
     groups, markers = defaultdict(Counter), defaultdict(list)
     starts, files = [], []
     for f in names:
+        if focus and f.suffix.lower() not in focus:
+            continue
         if f.name in PROJECTS or f.suffix in (".csproj", ".sln", ".fsproj"):
             markers[label(f.parent)].append(f.name)
         if f.name in START:
             starts.append(label(f))
-        if focus and f.suffix.lower() not in focus:
-            continue
         files.append(label(f))
         key = label(Path(*f.parts[:-1][:args.depth]))
         groups[key][f.suffix.lower() or "(none)"] += 1
@@ -134,6 +137,10 @@ def main():
            f"manifest-dirs={len(markers)} entry-hints={len(starts)}"]
     if args.files:
         emit(args, out + sorted(files))
+        return
+    if args.largest:
+        top = sorted(groups.items(), key=lambda row: (-row[1].total(), row[0]))[:args.largest]
+        emit(args, out + [f"{d}/ {c.total()} {mix(c)}" for d, c in top])
         return
     dirs = sorted(markers, key=lambda d: (d.count("/"), d))
     out.extend(d + "/ " + " ".join(sorted(markers[d])) for d in dirs[:10])

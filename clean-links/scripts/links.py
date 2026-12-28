@@ -64,16 +64,28 @@ def main():
     p.add_argument("file", nargs="?", default="-")
     p.add_argument("--counts", action="store_true")
     p.add_argument("--drop-fragment", action="store_true")
+    p.add_argument("--save", type=Path, help="write the full deduplicated list to a new file and print counts only")
     a = options(p)
     raw = sys.stdin.buffer.read() if a.file == "-" else Path(a.file).read_bytes()
     counts = Counter()
+    changed = 0
     for i, line in enumerate(raw.decode("utf-8-sig").splitlines(), 1):
         if line.strip():
             try:
-                counts[clean(line.strip(), a.drop_fragment)] += 1
+                normalized = clean(line.strip(), a.drop_fragment)
+                changed += int(normalized != line.strip())
+                counts[normalized] += 1
             except ValueError:
                 raise ValueError(f"invalid URL at line {i}") from None
-    emit(a, (f"{n} {k}" if a.counts else k for k, n in counts.items()))
+    rows = (f"{n} {k}" if a.counts else k for k, n in counts.items())
+    if a.save:
+        if a.offset:
+            p.error("use --save without --offset")
+        with a.save.open("x", encoding="utf-8") as dest:
+            dest.writelines(row + "\n" for row in rows)
+        print(f"input={sum(counts.values())} normalized={changed} unique={len(counts)}")
+    else:
+        emit(a, rows)
 
 
 if __name__ == "__main__":

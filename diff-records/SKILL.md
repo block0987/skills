@@ -1,21 +1,14 @@
 ---
 name: diff-records
-description: "Compare CSV, TSV, JSON arrays or JSONL exports by unique keys to find row and field changes after a pipeline edit."
+description: "Compare CSV, TSV or JSON/JSONL exports by unique key, with per-field counts and decimal tolerance."
 ---
 
-# Record Diff
-
-Use Python 3.11+ from the project. Substitute this skill’s directory for `$SKILL_DIR`.
-
-Repeat `-k` for composite keys. Use `--examples 0` for counts only. Keys are visible in examples.
+Python 3.11+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python "$SKILL_DIR/scripts/records.py" old.csv new.csv -k id --numeric amount --atol 0.01
-python "$SKILL_DIR/scripts/records.py" a.jsonl b.jsonl -k region -k id --ignore updated --values
+python3 "$SKILL_DIR/scripts/records.py" old.csv new.csv -k id --field amount --numeric amount --atol 0.01 --examples 0
 ```
 
-Keep keys type-consistent. CSV fields are strings. Only named numeric columns get decimal tolerance. Both inputs are indexed in memory.
+Repeat `-k` for composite keys. If any key is absent or blank, `--fallback-key url` switches both files to URL identity. Duplicates fail. Match key types across files. Repeat `--field` to limit comparisons or omit it for all columns. Remove `--examples 0` for IDs and add `--values` only for shareable data.
 
-Limit output with `--budget N` characters. Resume unchanged input with the printed `--offset N`.
-
-If a GUID is absent or blank, add `--fallback-key url` to switch both files to URL keys. Repeat for a composite fallback. Output shows the selected key. Duplicate keys, missing fallback values and non-scalar keys are errors.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

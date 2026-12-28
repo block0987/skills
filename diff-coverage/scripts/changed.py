@@ -156,6 +156,7 @@ def main():
     p.add_argument("report", type=Path)
     p.add_argument("--strip", help="remove this path prefix from report names")
     add_git_options(p)
+    p.add_argument("--gaps", action="store_true", help="hide fully measured, covered files")
     args = options(p)
     files = changes(args, 0)
     data = load_report(args.report)
@@ -196,7 +197,8 @@ def main():
             row += " miss=" + ranges(missing)
         if unseen:
             row += f" no-data={unseen}"
-        details.append((0 if missing else 2, row))
+        if missing or unseen or not args.gaps:
+            details.append((0 if missing else 2, row))
     ratio = f"{hit / measured:.1%}" if measured else "n/a"
     header = f"added lines: hit={hit}/{measured} ({ratio}) no-data={other} unmatched={unmatched}"
     emit(args, [header, *(s for _, s in sorted(details))])

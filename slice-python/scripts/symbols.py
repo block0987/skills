@@ -96,6 +96,7 @@ def main():
     sel.add_argument("-l", "--line", type=int, help="innermost enclosing definition")
     p.add_argument("--refs", action="store_true", help="show local reference candidates")
     p.add_argument("--imports", action="store_true", help="include module imports in outline")
+    sel.add_argument("--find", help="limit signatures to a qualified name substring")
     args = options(p)
     try:
         with tokenize.open(args.file) as src:
@@ -104,6 +105,8 @@ def main():
     except SyntaxError as exc:
         raise ValueError(str(exc)) from None
     items = list(definitions(tree))
+    if args.find:
+        items = [(name, node) for name, node in items if args.find.casefold() in name.casefold()]
     if args.line is not None:
         choices = [(n, v) for n, v in items if begin(v) <= args.line <= v.end_lineno]
         if not choices:

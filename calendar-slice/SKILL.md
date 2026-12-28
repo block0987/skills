@@ -1,14 +1,14 @@
 ---
 name: calendar-slice
-description: "Read upcoming appointments from a local ICS calendar without sending data to a service. Expand recurring meetings, exception dates and individual moved or cancelled occurrences."
+description: "Find appointments in local iCalendar exports across recurrences and time zones."
 ---
 
-# Calendar Window
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-Use ISO dates and an IANA zone. The end date is exclusive. Floating times and all-day dates use that zone. Recurrence rules require python-dateutil. Use ordinary IANA TZIDs. Embedded VTIMEZONE definitions are ignored. Inspect warnings before relying on incomplete exports.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/agenda.py" calendar.ics --start 2026-12-20 --end 2026-12-27 --tz Asia/Tokyo
+python3 "$SKILL_DIR/scripts/agenda.py" calendar.ics --start 2026-12-20 --end 2026-12-27 --tz Asia/Tokyo --find 面談
 ```
+
+Use an exclusive end date. Omit `--find` for the whole agenda. Floating times and all-day events use the requested zone. RRULE expansion requires python-dateutil. Use IANA zones because embedded VTIMEZONE rules are ignored.
+
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

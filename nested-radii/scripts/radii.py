@@ -88,10 +88,6 @@ def ancestors(nodes, n):
         yield n
 
 
-def label(n):
-    return f"{n['id']} {n['selector']}"
-
-
 def four(v):
     if len(v) not in range(1, 5):
         raise ValueError("expected one to four components")
@@ -144,7 +140,7 @@ def css(r):
     return "border-radius: " + (x if x == y else x + " / " + y) + ";"
 
 
-def solve(w, h, r, insets, child=None):
+def solve(w, h, r, insets, child=None, brief=False):
     if any(v < -.02 or not math.isfinite(v) for v in insets):
         raise ValueError("inner rectangle extends outside parent")
     top, right, bottom, left = [max(0,v) for v in insets]
@@ -152,8 +148,9 @@ def solve(w, h, r, insets, child=None):
     inner = [(max(0,x-dx), max(0,y-dy)) for (x,y),(dx,dy) in
              zip(r, [(left,top),(right,top),(right,bottom),(left,bottom)])]
     inner, factor = scale(inner,w-left-right,h-top-bottom)
-    yield f"insets={top:g} {right:g} {bottom:g} {left:g} outer-scale={outer:.4g} inner-scale={factor:.4g}"
-    if child:
+    if not brief:
+        yield f"insets={top:g} {right:g} {bottom:g} {left:g} outer-scale={outer:.4g} inner-scale={factor:.4g}"
+    if child and not brief:
         actual,_ = scale(radius(child), child["w"], child["h"])
         yield "current " + css(actual)
         yield "delta(x,y) TL TR BR BL " + " ".join(f"({x-u:+.2f},{y-v:+.2f})" for (x,y),(u,v) in zip(inner,actual))
@@ -171,10 +168,10 @@ def analyze(a):
             l, t = child["x"]-outer["x"], child["y"]-outer["y"]
             w,h = outer["w"], outer["h"]
             yield title.strip()
-            yield from solve(w,h,radius(outer),[t,w-child["w"]-l,h-child["h"]-t,l],child)
+            yield from solve(w,h,radius(outer),[t,w-child["w"]-l,h-child["h"]-t,l],child,a.css)
     else:
         w,h = a.size
-        yield from solve(w,h,expand(a.outer,w,h),four(a.insets))
+        yield from solve(w,h,expand(a.outer,w,h),four(a.insets),brief=a.css)
 
 
 def main():
@@ -184,8 +181,10 @@ def main():
     p.add_argument("--size", nargs=2, type=float)
     p.add_argument("--insets", nargs="+", type=float)
     p.add_argument("--outer")
+    p.add_argument("--css", action="store_true", help="omit intermediate geometry, keep limitations")
     a = options(p)
-    if (a.snapshot and not a.pair) or (not a.snapshot and not (a.size and a.insets and a.outer)):
+    if (a.snapshot and (not a.pair or a.size or a.insets or a.outer)) or (
+            not a.snapshot and (a.pair or not (a.size and a.insets and a.outer))):
         p.error("use a snapshot with --pair or specify --size, --outer and --insets")
     emit(a, analyze(a))
 

@@ -75,13 +75,6 @@ def views(a):
         raise ValueError("no matching viewport")
 
 
-def identify(nodes, key):
-    found = [n for n in nodes.values() if key in (n["id"], n["selector"])]
-    if len(found) != 1:
-        raise ValueError(f"expected one node matching {key}, got {len(found)}")
-    return found[0]
-
-
 def ancestors(nodes, n):
     while n.get("parent"):
         n = nodes[n["parent"]]
@@ -104,10 +97,10 @@ def analyze(a):
                 boundary = next((x for x in chain if x["tag"] not in ("html","body")
                                  and x["overflow"][0] in ("hidden","clip","auto","scroll")), None)
                 if not boundary and not any(x["id"] in spill for x in chain):
-                    side = "left" if n["x"] < -a.tolerance else "right"
+                    side = "left" if -n["x"] >= n["x"]+n["w"]-width else "right"
                     findings.append((0, -dx, f"viewport-{side} +{dx:.2f}px {label(n)} position={n['position']}"))
                     spill.add(n["id"])
-            if n["tag"] in ("html","body"):
+            if a.viewport or n["tag"] in ("html","body"):
                 continue
             for axis in range(2 if a.vertical else 1):
                 mode = n["overflow"][axis]
@@ -129,8 +122,11 @@ def main():
     add_input(p)
     p.add_argument("--vertical", action="store_true", help="include local vertical clipping and scroll")
     p.add_argument("--tolerance", type=float, default=1)
+    p.add_argument("--viewport", action="store_true", help="ignore local scrolling and clipping")
     a = options(p)
-    if a.tolerance < 0:
+    if a.viewport and a.vertical:
+        p.error("--vertical inspects local overflow only")
+    if not 0 <= a.tolerance < math.inf:
         p.error("expected nonnegative tolerance")
     emit(a, analyze(a))
 

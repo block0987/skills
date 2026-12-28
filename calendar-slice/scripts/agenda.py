@@ -139,6 +139,7 @@ def main():
     p.add_argument("--start", type=date.fromisoformat, required=True)
     p.add_argument("--end", type=date.fromisoformat, required=True)
     p.add_argument("--tz", default="UTC")
+    p.add_argument("--find", default="", help="literal filter on resolved event titles")
     a = options(p)
     z = ZoneInfo(a.tz)
     lo, hi = [datetime.combine(d,time.min,z) for d in (a.start,a.end)]
@@ -184,7 +185,9 @@ def main():
                     label = f"{begin:%Y-%m-%d} all-day until {finish:%Y-%m-%d} exclusive"
                 else:
                     label = f"{begin:%Y-%m-%d %H:%M %z} – {finish:%Y-%m-%d %H:%M %z}"
-                out.append((key,label + " " + (summary(e) or summary(master) or "(untitled)")))
+                title = summary(e) or summary(master) or "(untitled)"
+                if a.find.casefold() in title.casefold():
+                    out.append((key, label + " " + title))
     emit(a,[f"{z} events={len(out)}", *(s for _,s in sorted(out))])
 
 

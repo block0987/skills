@@ -1,19 +1,14 @@
 ---
 name: review-hunks
-description: "Index a large Git diff by file and hunk, then expand specific edits during review or debugging."
+description: "Index a large Git diff and read only selected hunks by ID."
 ---
 
-# Git Hunk Review
-
-Use Python 3.11+ from the project. Substitute this skill’s directory for `$SKILL_DIR`.
-
-Run at the Git root. Default is HEAD to working tree, including staged edits.
+Python 3.11+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python "$SKILL_DIR/scripts/hunks.py" --untracked
-python "$SKILL_DIR/scripts/hunks.py" --show 123456abcdef
+python3 "$SKILL_DIR/scripts/hunks.py" --files --untracked
 ```
 
-Use `--staged` for the index or `--base main...HEAD` for a branch. Keep the same options when expanding IDs. Untracked files contribute names only.
+Run at the Git root. Narrow to a path without `--files`, then add `--show ID` with the same revision and context. Default compares HEAD to the worktree. Use `--staged` or `--base main...HEAD` as needed. Untracked files contribute names only.
 
-Limit output with `--budget N` characters. Resume unchanged input with the printed `--offset N`.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

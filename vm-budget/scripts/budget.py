@@ -62,6 +62,7 @@ def main():
     p.add_argument("--disk-reserve", type=int, default=64)
     p.add_argument("--cap", type=int, default=4, help="maximum workers")
     p.add_argument("--need", nargs="+", default=[], help="executables to locate on PATH")
+    p.add_argument("--brief", action="store_true", help="show worker count, bottlenecks and missing programs")
     args = p.parse_args()
     if min(args.ram, args.cap) < 1 or min(args.reserve, args.scratch, args.disk_reserve) < 0:
         p.error("use positive RAM and cap, nonnegative reservations")
@@ -95,6 +96,10 @@ def main():
         "disk_reserve_mib": args.disk_reserve, "worker_scratch_mib": args.scratch,
         "missing_tools": [name for name in args.need if shutil.which(name) is None],
     }
+    if args.brief:
+        result = {k: result[k] for k in ("workers", "limiting_factors", "missing_tools")}
+        if mem is None:
+            result["ram_unknown"] = True
     print(json.dumps(result, separators=(",", ":")))
 
 

@@ -98,7 +98,10 @@ def main():
     p.add_argument("reports", nargs="+", type=Path)
     p.add_argument("--before", type=Path, action="append", help="baseline XML; repeat for shards")
     p.add_argument("--show", type=int, help="expand one failure group, starting at 1")
+    p.add_argument("--regressions", action="store_true", help="focus on previously passing tests")
     args = options(p)
+    if args.regressions and not args.before:
+        p.error("--regressions requires --before")
     now, old = read(args.reports), read(args.before or [])
     states = {key: state(rows) for key, rows in now.items()}
     prior = {key: state(rows) for key, rows in old.items()}
@@ -112,6 +115,8 @@ def main():
         if states[key] in failing:
             changes[key] = {"pass": "regressed", "skip": "was-skipped",
                             "fail": "persistent", "mixed": "was-mixed"}.get(prior.get(key), "new")
+            if args.regressions and prior.get(key) != "pass":
+                continue
             for status, signature, path, detail in rows:
                 if status == "fail":
                     groups[signature].setdefault(key, (path, detail))
@@ -139,8 +144,10 @@ def main():
             out.append(f"sample: {path} {label(keys[0])}\n{body}")
         for key in (keys if args.show else keys[:2]):
             status = changes[key] if args.before else states[key]
+            if args.before and states[key] == "mixed":
+                status += "/mixed"
             out.append(f"  {status} {label(key)}")
-    if args.before and not args.show:
+    if args.before and not args.show and not args.regressions:
         out.extend(f"recovered {label(k)}" for k in recovered)
         out.extend(f"absent-or-skipped {label(k)}" for k in unknown)
     emit(args, out)

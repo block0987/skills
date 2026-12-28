@@ -1,19 +1,14 @@
 ---
 name: html-tables
-description: "Extract a selected table from saved HTML into CSV, expanding row and column spans while avoiding unrelated page content."
+description: "Extract rows from saved HTML tables with rowspan and colspan expanded to CSV."
 ---
 
-# HTML Tables
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-List tables first, then pick the 1-based table number. Use a fresh path for full CSV output. CSV output prefixes formula-like cells with an apostrophe. Ordinary signed numbers stay numeric.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/tables.py" prices.html
-python3 "$SKILL_DIR/scripts/tables.py" prices.html --table 2 --save prices.csv
+python3 "$SKILL_DIR/scripts/tables.py" prices.html --table 2 --find Tokyo
 ```
 
-Use `--raw-cells` only for non-spreadsheet processing. For spreadsheets, import columns as text. Reopening or re-exporting CSV can change how cells are interpreted.
+List tables by omitting both options. A new `--save FILE` receives all matching rows, possibly without headers. Drop `--find` for the full table. Spreadsheet guards prefix formula-like fields. Use `--raw-cells` only outside spreadsheets. Exit 3 means unavailable.
 
-UTF-8 is preferred. For legacy pages use `--encoding cp932`. Detected interstitials and empty inputs return `status=unavailable` with exit 3. Treat these as missing evidence.
+Page with `--budget` and `--offset`, omitting `--save` on subsequent reads.

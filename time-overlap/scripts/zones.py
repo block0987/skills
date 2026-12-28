@@ -81,6 +81,8 @@ def windows(a, shifts):
                 yield f"{duration}min {opened:%Y-%m-%d %H:%M}Z – {current:%Y-%m-%d %H:%M}Z"
                 for z, _, _ in shifts:
                     yield f"  {z} {opened.astimezone(z):%Y-%m-%d %H:%M %z} – {current.astimezone(z):%Y-%m-%d %H:%M %z}"
+                if a.first:
+                    return
             opened = None
         current += m
     if not count:
@@ -94,6 +96,7 @@ def main():
     p.add_argument("--days", type=int, default=7)
     p.add_argument("--minutes", type=int, default=30)
     p.add_argument("--weekdays", default="12345")
+    p.add_argument("--first", action="store_true", help="stop after the earliest qualifying window")
     a = options(p)
     if not 1 <= a.days <= 93 or a.minutes < 1 or not a.weekdays or set(a.weekdays)-set("1234567"):
         p.error("days 1..93, positive minutes and weekdays 1..7 required")

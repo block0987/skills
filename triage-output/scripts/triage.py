@@ -48,6 +48,9 @@ ERROR = re.compile(r"(?i)\b(?:error\w*|fatal|panic|exception|failed|failures?|"
 WARN = re.compile(r"(?i)\b(?:warning\w*|warn|deprecated|[a-z_]\w*warning)\b")
 STAMP = re.compile(r"^\s*\[?\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d[.,+\d:Z-]*\]?\s*")
 FRAME = re.compile(r'^\s*(?:File ".+", line \d+|at .+:\d+:\d+)')
+# Ruff concise, GCC and TypeScript diagnostics may recur at many locations.
+CODE = re.compile(r"^.+?(?::\d+(?::\d+)?:|\(\d+,\d+\):)\s*(?:(error|warning)\s+)?"
+                  r"(\[?[A-Z]{1,8}\d{2,5}\]?)(?=[:\s])")
 LINE_CAP = 256 * 1024
 
 
@@ -92,9 +95,12 @@ def collect(stream, args, copy):
         if FRAME.search(line):
             frame = (n, line[:300])
         rank = 0 if ERROR.search(line) else 1 if WARN.search(line) else None
+        code = CODE.match(line)
+        if code:
+            rank = 1 if code[1] == "warning" else 0
         row = (n, line[:380] + ("…" if len(line) > 380 or clipped else ""))
         if rank is not None:
-            key = (rank, STAMP.sub("", row[1]).strip())
+            key = (rank, code[2] if code and args.by_code else STAMP.sub("", row[1]).strip())
             if key in groups:
                 groups[key][0] += 1
             elif len(groups) < 400 or (rank == 0 and errors < 400):
@@ -110,7 +116,7 @@ def collect(stream, args, copy):
             raise ValueError(f"line beyond end of log ({n})")
         return focus
     header = f"lines={n} bytes={total}"
-    if total <= 1400 and not args.summary:
+    if total <= 1400 and not (args.summary or args.by_code):
         return [header, *small]
     header += f" diagnostic-groups={len(groups)} overflow={lost} long-lines={overlong}"
     out = [header]
@@ -123,7 +129,8 @@ def collect(stream, args, copy):
             out.append(f"  prior {before[0]}|{before[1]}")
     tail = {}
     for num, text in recent:
-        key = STAMP.sub("", text).strip()
+        code = CODE.match(text)
+        key = code[2] if code and args.by_code else STAMP.sub("", text).strip()
         if (0, key) not in groups and (1, key) not in groups:
             tail[key] = num, text
     for num, text in sorted(tail.values()):
@@ -140,6 +147,7 @@ def main():
     p.add_argument("--summary", action="store_true", help="also summarize short inputs")
     p.add_argument("--line", type=int, help="read a numbered source line and its neighbors")
     p.add_argument("-C", "--context", type=int, default=3)
+    p.add_argument("--by-code", action="store_true", help="group concise lint and compiler diagnostics by code")
     p.add_argument("command", nargs=argparse.REMAINDER, help="-- executable arg ...")
     args = options(p)
     cmd = args.command

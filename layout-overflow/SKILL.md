@@ -1,15 +1,14 @@
 ---
 name: layout-overflow
-description: "Locate the first boxes that spill outside narrow viewports, horizontal scrolling containers and clipped text. Compare responsive breakpoints from measure-layout JSON."
+description: "Trace horizontal viewport escapes and local clipping in measure-layout JSON."
 ---
 
-# Layout Overflow
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-Inspect the first escaping ancestor before editing its children. Check intentional carousels, off-canvas navigation and ellipses in the browser. Scroll measurements are integer CSS pixels. Pseudo-elements can contribute without a node of their own.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/overflow.py" view.json --tolerance 1
-python3 "$SKILL_DIR/scripts/overflow.py" view.json --width 390 --vertical
+python3 "$SKILL_DIR/scripts/overflow.py" view.json --width 390 --viewport
 ```
+
+Check the first escaping ancestor. Drop `--viewport` to include local scrolling. Add `--vertical` for y clipping. Check intended carousels and offscreen menus before changing CSS. Pseudo-elements may affect scroll width.
+
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

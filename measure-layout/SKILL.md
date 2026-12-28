@@ -1,18 +1,14 @@
 ---
 name: measure-layout
-description: "Measure responsive HTML boxes, inline text baselines, corner radii, overflow, interactive hit areas and computed colors for visual QA. Export a compact JSON snapshot for offline analysis."
+description: "Capture reusable text baselines, control boxes and overflow from local HTML in Chromium."
 ---
 
-# Layout Measurements
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-With Playwright and Chromium installed, render a trusted static page and its assets under its directory. Page scripts and remote resources are blocked. Missing resources affect measurements.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/layout.py" site/index.html --width 390 --width 1280 --save view.json
+python3 "$SKILL_DIR/scripts/layout.py" site/index.html --width 390 --width 1280 --summary --save view.json
 ```
 
-With an existing browser instead, evaluate `scripts/probe.js` as a function with `{selector: "main *"}` after the page settles. Save the returned object unchanged. The probe temporarily appends a zero-size span to simple text elements to measure the final baseline. It omits text content but selectors may identify data. Check truncation and font status.
+Use Playwright with a trusted static page and a new file. Scripts and remote resources are blocked. Check fonts and truncation. Supply `--browser /path/to/chromium` if needed. Alternatively evaluate the expression from `--print-probe` in a trusted settled browser and save its JSON. Inspect it with `--snapshot view.json --summary`. The probe briefly inserts baseline markers. Selectors may contain private data.
 
-Supply an existing executable via `--browser /path/to/chromium`. If unavailable, run `layout.py --print-probe --selector 'main *'` with Python to get one full JavaScript expression. Evaluate it on a trusted, settled page in the browser console. Save the resulting single view as JSON. This mode ignores output pagination and measures the current viewport.
+Page a saved snapshot with `--budget` and `--offset`.

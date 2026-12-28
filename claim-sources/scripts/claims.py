@@ -153,6 +153,8 @@ class Page(HTMLParser):
             self.close()
             self.flush()
             self.response.check(" ".join(row[2] for row in self.blocks))
+            if not any(row[2] for row in self.blocks) and not (self.links or self.meta or self.ld):
+                unavailable("no-static-content")
         else:
             for n,s in enumerate(source.splitlines(), 1):
                 if s.strip():
@@ -305,8 +307,11 @@ def main():
     p.add_argument("--full-links", action="store_true", help="retain query strings")
     p.add_argument("--encoding", help="override input text encoding")
     p.add_argument("--group-by-value", action="store_true", help="list each value with its distinct passages")
+    p.add_argument("--unlinked", action="store_true", help="only passages without a same or adjacent link")
     a = options(p)
     blocks = Page(a.file, a.base, a.encoding).content()
+    if not any(row[2] for row in blocks):
+        unavailable("no-article-text")
     out, refs, groups = [], {}, {}
     seen = set()
     for i, (line, tag, body, links, _) in enumerate(blocks):
@@ -335,6 +340,8 @@ def main():
                     near.append(("same" if i == j else "adjacent") + f"[{ref}]")
             if near and j == i:
                 break
+        if near and a.unlinked:
+            continue
         sources = " ".join(dict.fromkeys(near)) or "no-nearby-link"
         identity = (line, text, sources)
         if identity in seen:
@@ -355,6 +362,9 @@ def main():
     for value, passages in groups.items():
         out.append(f"{value} blocks={len(passages)}")
         out.extend(passages)
+    if a.unlinked:
+        emit(a, out or ["no matching unlinked quantities"])
+        return
     for u,n in refs.items():
         parts = urlsplit(u)
         if parts.username is not None:

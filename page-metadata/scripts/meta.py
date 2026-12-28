@@ -154,6 +154,8 @@ class Page(HTMLParser):
             self.close()
             self.flush()
             self.response.check(" ".join(row[2] for row in self.blocks))
+            if not any(row[2] for row in self.blocks) and not (self.links or self.meta or self.ld):
+                unavailable("no-static-content")
         else:
             for n,s in enumerate(source.splitlines(), 1):
                 if s.strip():
@@ -316,6 +318,7 @@ def main():
     p.add_argument("file", type=Path)
     p.add_argument("--base", default="")
     p.add_argument("--encoding", help="override input text encoding")
+    p.add_argument("--dates", action="store_true", help="only publication and update times with conflict warnings")
     a = options(p)
     doc = Page(a.file, a.base, a.encoding)
     out = []
@@ -326,11 +329,14 @@ def main():
     for field in ("canonical", "og:url", "title", "og:title", "og:site_name", "author", "article:author",
                   "article:published_time", "article:modified_time", "date", "citation_doi",
                   "citation_pdf_url", "citation_author", "citation_publication_date"):
+        if a.dates and field not in {"article:published_time", "article:modified_time", "date", "citation_publication_date"}:
+            continue
         for item in dict.fromkeys(doc.meta.get(field, [])):
             if field in ("canonical", "og:url", "citation_pdf_url"):
                 item = urljoin(doc.base, item)
             out.append(f"{field} {item}")
-    out += [f"h1 L{n} {text}" for n, tag, text, _, _ in doc.content() if tag == "h1"]
+    if not a.dates:
+        out += [f"h1 L{n} {text}" for n, tag, text, _, _ in doc.content() if tag == "h1"]
     for i, raw in enumerate(doc.ld, 1):
         try:
             data = json.loads(raw)
@@ -342,9 +348,11 @@ def main():
             for field in ("@type", "@id", "headline", "name", "url", "mainEntityOfPage", "author",
                           "publisher", "datePublished", "dateModified", "isAccessibleForFree",
                           "identifier", "citation", "isBasedOn", "creditText"):
+                if a.dates and field not in {"datePublished", "dateModified"}:
+                    continue
                 if field in obj:
                     out.append(f"ld[{i}.{j}].{field} {simple(obj[field])}")
-    emit(a, out or ["no supported metadata"])
+    emit(a, out or ["no supported dates" if a.dates else "no supported metadata"])
 
 
 if __name__ == "__main__":

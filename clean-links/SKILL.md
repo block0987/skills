@@ -1,16 +1,14 @@
 ---
 name: clean-links
-description: "Deduplicate public URLs from research or feed exports. Remove known campaign parameters while retaining meaningful query strings and signed URLs."
+description: "Remove tracking parameters and deduplicate HTTP links while retaining recognized signatures."
 ---
 
-# Clean Links
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-Read one HTTP(S) URL per line from a UTF-8 file or stdin. Preserve fragments unless `--drop-fragment` is requested. Use `--counts` to show frequency.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/links.py" links.txt --counts
+python3 "$SKILL_DIR/scripts/links.py" links.txt --save unique.txt
 ```
 
-Drops `traffic_source` case-insensitively and keeps `source`, `ref` and `traffic_source_id`. URLs with recognized signature keys pass through unchanged. Keep the original URL for authentication.
+Pass one UTF-8 URL per line or pipe stdin. Use a new output file for counts-only feedback. Omit `--save` to preview, add `--counts` for frequencies. Keep originals for authentication. Fragments survive unless `--drop-fragment` is set.
+
+Page an unchanged preview with `--budget` and `--offset`.

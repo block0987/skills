@@ -1,19 +1,14 @@
 ---
 name: inspect-sqlite
-description: "Map SQLite schemas and foreign keys or compare catalog DDL after a migration without printing data rows."
+description: "Inspect SQLite foreign keys and indexes or compare migration DDL without reading data rows."
 ---
 
-# SQLite Schema
-
-Use Python 3.11+ from the project. Substitute this skill’s directory for `$SKILL_DIR`.
-
-Use a read-only connection to an existing database. Focus a table to include indexes and incoming references.
+Python 3.11+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python "$SKILL_DIR/scripts/schema.py" app.db --table orders
-python "$SKILL_DIR/scripts/schema.py" app.db --before previous.db --ddl
+python3 "$SKILL_DIR/scripts/schema.py" app.db --relations -t orders
 ```
 
-Read `!` as explicit NOT NULL and `PK1` as key position 1. Catalog changes compare stored SQL text, including formatting.
+Read outbound and incoming references. Omit `--relations` for columns and indexes. Compare stored SQL with `app.db --before previous.db --ddl`. Formatting alone can change the diff. Connections are read-only.
 
-Limit output with `--budget N` characters. Resume unchanged input with the printed `--offset N`.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

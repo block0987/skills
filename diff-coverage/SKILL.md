@@ -1,19 +1,14 @@
 ---
 name: diff-coverage
-description: "Find newly added or modified lines missing tests by joining a Git diff to coverage.py JSON or LCOV."
+description: "Locate uncovered additions in a Git diff using coverage.py JSON or LCOV."
 ---
 
-# Changed Line Coverage
-
-Use Python 3.11+ from the project. Substitute this skill’s directory for `$SKILL_DIR`.
-
-Use a report from the exact target tree. Run at the Git root.
+Python 3.11+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python "$SKILL_DIR/scripts/changed.py" coverage.json
-python "$SKILL_DIR/scripts/changed.py" lcov.info --base main...HEAD --strip /ci/project
+python3 "$SKILL_DIR/scripts/changed.py" coverage.json --gaps --base main...HEAD
 ```
 
-Use `--staged` for the index. Count only measured added lines in the ratio. Check unmatched paths and unmeasured lines separately. Untracked files are outside the diff.
+Run at the Git root with coverage from the target tree. Use `--staged` for the index or `--strip /ci/project` for CI paths. Inspect `miss` ranges first. Only measured additions enter the ratio. Keep unmatched and unmeasured lines separate. Untracked files are excluded.
 
-Limit output with `--budget N` characters. Resume unchanged input with the printed `--offset N`.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

@@ -1,20 +1,15 @@
 ---
 name: lease-queue
-description: "Distribute independent JSONL items across workers on one VM, reclaim expired work after an interruption, and export results in input order."
+description: "Distribute JSONL jobs across local workers using renewable SQLite leases and per-job results."
 ---
 
-# Batch Queue
-
-Run with Python 3.10+ from the task directory. Replace $SKILL_DIR with this skill’s directory.
-
-Use a local SQLite file shared by the workers. Each line needs a unique nonempty string `id`. Claim one item, then finish with its ticket and a JSON result file.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/queue.py" tasks.db init requests.jsonl
+python3 "$SKILL_DIR/scripts/queue.py" tasks.db init jobs.jsonl
 python3 "$SKILL_DIR/scripts/queue.py" tasks.db claim --seconds 600
 python3 "$SKILL_DIR/scripts/queue.py" tasks.db done TICKET result.json
-python3 "$SKILL_DIR/scripts/queue.py" tasks.db status
-python3 "$SKILL_DIR/scripts/queue.py" tasks.db export
+python3 "$SKILL_DIR/scripts/queue.py" tasks.db export --id JOB_ID
 ```
 
-Use `renew TICKET` or `release TICKET` before expiry. Retries may repeat work. Use idempotent operations. Keep tickets private.
+Use unique string IDs. Keep tickets private. Before expiry use `renew TICKET` or `release TICKET` as needed. Retries require idempotent work. Check `status` before exporting the complete batch to a file.

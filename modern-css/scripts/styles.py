@@ -156,7 +156,10 @@ def resolve(a, name):
     file = name + ".yml.dist"
     mode = "bundled"
     if a.data_dir:
-        return status((a.data_dir/file).read_text("utf-8-sig")), "local"
+        try:
+            return status((a.data_dir/file).read_text("utf-8-sig")), "local"
+        except FileNotFoundError:
+            return None, "local/missing"
     if not a.offline:
         try:
             return status(fetch(SOURCE + file, "text/plain, */*;q=0.5")), "live"
@@ -191,7 +194,24 @@ def describe(name, record, versions=False):
 
 
 def report(a, findings):
+    if a.feature:
+        findings = [item for item in findings if item[1] in a.feature]
     records = lookup(a, [name for _, name, _ in findings])
+    if a.group and findings:
+        grouped = {}
+        for pos, name, tip in findings:
+            grouped.setdefault(name, []).append((pos, tip))
+        for name, items in sorted(grouped.items(), key=lambda x: -len(x[1])):
+            yield describe(name, records[name])
+            suggestions = {}
+            for pos, tip in items:
+                # Separate distinct fixes for one feature, such as alt and image sizing.
+                reason = tip.partition(" → ")[2] or tip
+                suggestions.setdefault(reason, []).append((pos, tip))
+            for occurrences in sorted(suggestions.values(), key=lambda rows: -len(rows)):
+                lines = ",".join(str(n) for n, _ in occurrences[:5])
+                yield f"  findings={len(occurrences)} lines={lines} sample: {occurrences[0][1]}"
+        return
     seen = set()
     for pos, name, tip in findings:
         if name not in seen:
@@ -288,7 +308,7 @@ def review(selector, decls):
         if key == "text-align" and value in ("left", "right") and d[key] == value:
             logical = "start" if value == "left" else "end"
             yield n, "text-align", f"For LTR content that should follow direction use text-align: {logical}. Verify RTL and physical alignment."
-        if key in ("height", "min-height", "block-size", "min-block-size") and "100vh" in value and not any(unit in d[key] for unit in ("dvh", "svh", "lvh")):
+        if key in ("height", "min-height", "block-size", "min-block-size") and re.search(r"(?<![\d.])100vh\b", value) and d[key] == value:
             yield n, "viewport-unit-variants", f"{key}: 100dvh for changing toolbars or 100svh for stable fit. Keep vh fallback."
         if key in ("width", "inline-size") and re.fullmatch(r"\d+(?:\.\d+)?px", value) and float(value[:-2]) >= 300 and value == d[key] and not ({"max-width", "max-inline-size"} & d.keys()):
             yield n, "min-max-clamp", f"For narrow containers consider {key}: min(100%, {value}) with border-box."
@@ -317,6 +337,8 @@ def review(selector, decls):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("css", type=Path)
+    p.add_argument("--group", action="store_true", help="merge repeated suggestions with sample lines")
+    p.add_argument("--feature", action="append", help="only this WebDX ID, repeatable")
     a = support_options(p)
     hits = []
     for line, selector, decls in rules(a.css.read_text("utf-8-sig")):

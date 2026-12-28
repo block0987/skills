@@ -153,6 +153,8 @@ class Page(HTMLParser):
             self.close()
             self.flush()
             self.response.check(" ".join(row[2] for row in self.blocks))
+            if not any(row[2] for row in self.blocks) and not (self.links or self.meta or self.ld):
+                unavailable("no-static-content")
         else:
             for n,s in enumerate(source.splitlines(), 1):
                 if s.strip():
@@ -275,11 +277,24 @@ class Page(HTMLParser):
 
 def rows(a):
     left, right = (Page(f, encoding=a.encoding).content() for f in (a.old, a.new))
+    if not any(b[2] or (a.links and b[3]) for b in left) or not any(
+            b[2] or (a.links and b[3]) for b in right):
+        unavailable("missing-comparable-body")
+
     def key(block):
         return block[2], block[3] if a.links else ()
     ops = SequenceMatcher(None, list(map(key, left)), list(map(key, right)), autojunk=False)
     diff = [op for op in ops.get_opcodes() if op[0] != "equal"]
-    yield f"old={len(left)} new={len(right)} changed-regions={len(diff)}"
+    info = f"old={len(left)} new={len(right)} changed-regions={len(diff)}"
+    if a.find:
+        needle = a.find.casefold()
+        def matches(op):
+            _, i, j, k, end = op
+            return any(needle in body.casefold() or (a.links and any(needle in u.casefold() for u in refs))
+                       for _, _, body, refs, _ in left[i:j] + right[k:end])
+        diff = [op for op in diff if matches(op)]
+        info += f" selected={len(diff)}"
+    yield info
     for kind, i, j, k, end in diff:
         yield f"{kind} -{j-i} +{end-k}"
         for sign, blocks in [("-", left[i:j]), ("+", right[k:end])]:
@@ -294,6 +309,7 @@ def main():
     p.add_argument("new", type=Path)
     p.add_argument("--links", action="store_true")
     p.add_argument("--encoding", help="override input text encoding")
+    p.add_argument("--find", help="keep both sides of regions matching this text or a displayed URL")
     a = options(p)
     emit(a, rows(a))
 

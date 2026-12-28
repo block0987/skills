@@ -131,7 +131,13 @@ def main():
     p.add_argument("files", nargs="*", type=Path)
     p.add_argument("--root", type=Path, default=Path.cwd())
     p.add_argument("--max-mib", type=int, default=512)
+    p.add_argument("--files-from", type=Path, help="UTF-8 list of relative paths, one per line")
     args = p.parse_intermixed_args()
+    if args.files_from:
+        if args.action != "create":
+            p.error("--files-from requires create")
+        paths = args.files_from.read_text("utf-8-sig").splitlines()
+        args.files.extend(Path(item) for item in paths if item)
     if args.max_mib < 1 or (args.action == "create") != bool(args.files):
         p.error("specify files for create only, and use a positive size limit")
     cap = args.max_mib * 1024**2

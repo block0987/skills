@@ -1,16 +1,14 @@
 ---
 name: template-overlap
-description: "Find reused passages and repetitive heading structures across a batch of saved articles when investigating duplicated or mass-produced SEO content."
+description: "Locate shared passages and number-substituted templates across local articles."
 ---
 
-# Template Overlap
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-Use two to 80 local HTML, Markdown or text files. Compare exact and number-masked character shingles. Inspect a shared passage before treating a similarity as meaningful. Common specifications, licensed copies and boilerplate can overlap.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/overlap.py" articles/*.html --min 0.25 --top 8
+python3 "$SKILL_DIR/scripts/overlap.py" --against reference.html candidates/*.html --min 0.25 --top 8
 ```
 
-UTF-8 is preferred. For legacy pages use `--encoding cp932`. Detected interstitials and empty inputs return `status=unavailable` with exit 3. Treat these as missing evidence.
+Omit `--against` for all pairs. Use 2–80 distinct files. Inspect cited shared blocks before inferring dependence. Headings and boilerplate can match independently. Exit 3 means unavailable.
+
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

@@ -1,17 +1,14 @@
 ---
 name: web-baseline
-description: "Check current WebDX Baseline status and first browser versions before choosing web platform features or dropping a CSS or HTML fallback."
+description: "Check WebDX feature status and browser versions before changing a fallback."
 ---
 
-# Web Baseline
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-Pass WebDX feature IDs. Each run requests the generated status files from web-platform-dx/web-features. Use `--list` for bundled IDs, `--offline` for the pinned subset, or `--data-dir features` for a local checkout. A missing version is unknown.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/features.py" text-box popover anchor-positioning --versions
-python3 "$SKILL_DIR/scripts/features.py" --offline --all --level newly
+python3 "$SKILL_DIR/scripts/features.py" popover anchor-positioning --browser safari_ios
 ```
 
-Distinguish live results from pinned fallback rows. Check the actual subfeature and target browsers before removing fallbacks.
+Check the source label. Live failures may return pinned facts. Use `--offline --list` for bundled IDs, `--data-dir features` for local .yml.dist files or `--versions` for all browsers. A dash means unknown. Verify subfeatures separately.
+
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

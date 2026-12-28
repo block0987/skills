@@ -124,11 +124,17 @@ def main():
     p.add_argument("--find", default="")
     p.add_argument("--full", action="store_true")
     p.add_argument("--timezone", "--tz", default="UTC", help="display zone, e.g. Asia/Tokyo")
+    p.add_argument("--latest", type=int, help="keep N most recent dated messages after filtering")
+    p.add_argument("--headers", action="store_true", help="omit message bodies and attachment names")
     a = options(p)
     try:
         zone = timezone.utc if a.timezone == "UTC" else ZoneInfo(a.timezone)
     except ZoneInfoNotFoundError:
         p.error("unknown time zone or missing IANA zone data")
+    if a.latest is not None and a.latest < 1:
+        p.error("--latest must be positive")
+    if a.headers and a.full:
+        p.error("choose --headers or --full")
     if a.chars < 1:
         p.error("--chars must be positive")
     rows, ids = [], set()
@@ -143,8 +149,8 @@ def main():
             duplicates += 1
             continue
         ids.add(key)
-        body = extract(msg,a.full)
-        files = [part.get_filename() or part.get_content_type() for part in msg.iter_attachments()
+        body = "" if a.headers else extract(msg,a.full)
+        files = [] if a.headers else [part.get_filename() or part.get_content_type() for part in msg.iter_attachments()
                  if part.get_filename() or part.is_attachment()]
         rows.append((stamp(msg), i, sender, subject, body, files))
     def order(row):
@@ -152,10 +158,18 @@ def main():
         return (stamp is None, stamp, index)
 
     def show():
-        yield f"messages={len(rows)} duplicate-ids={duplicates}"
-        for instant, _, sender, subject, body, files in sorted(rows, key=order):
+        ordered = sorted(rows, key=order)
+        info = f"messages={len(rows)} duplicate-ids={duplicates}"
+        if a.latest:
+            dated = [row for row in ordered if row[0] is not None]
+            ordered = dated[-a.latest:]
+            info += f" latest={len(ordered)} undated-skipped={len(rows)-len(dated)}"
+        yield info
+        for instant, _, sender, subject, body, files in ordered:
             when = instant.astimezone(zone).isoformat(timespec="seconds") if instant else "undated"
             yield f"{when} {sender} | {subject}"
+            if a.headers:
+                continue
             if files:
                 yield "  attachments: " + " | ".join(files)
             if not a.full and len(body) > a.chars:

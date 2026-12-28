@@ -1,18 +1,14 @@
 ---
 name: article-signals
-description: "Inspect Japanese or English article provenance, note.com hosting and AI-use statements. Separate publisher disclosures, repetition and commercial context when vetting sources."
+description: "Locate AI or commercial disclosures and repeated passages in saved articles."
 ---
 
-# Article Signals
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-Use saved UTF-8 HTML or text. Supply the original URL to verify the host. Review the evidence lines in context, including quotes and negations.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/signals.py" article.html --url https://note.com/author/n/n123
+python3 "$SKILL_DIR/scripts/signals.py" article.html --body --url https://note.com/author/n/n123
 ```
 
-Treat wording matches as leads. A generator tag describes publishing software. Neither stylistic repetition nor a publishing platform establishes AI authorship or accuracy.
+Drop `--body` to include site notices. Verify quotations and negations at the cited lines. Generator metadata describes publishing software. Wording alone cannot establish authorship. Use `--encoding cp932` if needed. Exit 3 means unavailable.
 
-UTF-8 is preferred. For legacy pages use `--encoding cp932`. Detected interstitials and empty inputs return `status=unavailable` with exit 3. Treat these as missing evidence.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

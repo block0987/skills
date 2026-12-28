@@ -1,15 +1,14 @@
 ---
 name: modern-html
-description: "Review saved HTML for native elements, image loading, responsive sizing, form semantics and built-in interactive controls. Fetch current WebDX support for each relevant feature."
+description: "Find HTML controls, labels and image markup worth revisiting with WebDX support data."
 ---
 
-# Modern HTML
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-Use UTF-8 markup. Review source line candidates against runtime behavior, keyboard access and the actual LCP image. Only matched feature IDs go to WebDX. Use `--offline` for pinned facts or `--data-dir` for a local WebDX checkout.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/markup.py" index.html
-python3 "$SKILL_DIR/scripts/markup.py" view.html --offline
+python3 "$SKILL_DIR/scripts/markup.py" index.html --group --offline
 ```
+
+Expand one feature with `--feature img` instead of `--group`. Inspect actual LCP, form ownership and keyboard behavior. Omit `--offline` to request matching WebDX IDs or use `--data-dir features` for local status files.
+
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

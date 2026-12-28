@@ -97,6 +97,7 @@ def main():
     p.add_argument("--source", action="append", type=Path, help="import root; repeatable")
     p.add_argument("--tests", action="store_true", help="only show test candidates")
     p.add_argument("--depth", type=int, default=12)
+    p.add_argument("--paths-only", action="store_true", help="omit repeated chains, one path per match")
     args = options(p)
     if args.depth < 0:
         p.error("depth must be nonnegative")
@@ -156,6 +157,11 @@ def main():
            f"test-candidates={len(tests)} skipped={len(skipped)} ambiguous={collisions} "
            f"depth-cut={int(capped)}"]
     out.extend("skipped " + s for s in skipped[:5])
+    if args.paths_only:
+        chosen = tests if args.tests else sorted(set(tests) | (routes.keys() - set(seeds)))
+        out.extend(str(f.relative_to(root)) for f in chosen)
+        emit(args, out)
+        return
     out.extend("test? " + " -> ".join(routes[f]) for f in tests)
     if not args.tests:
         out.extend("uses  " + " -> ".join(route) for f, route in routes.items()

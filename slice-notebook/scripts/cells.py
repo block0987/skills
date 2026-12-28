@@ -106,12 +106,27 @@ def main():
     select.add_argument("--cell", "-c", type=int, action="append", help="1-based; repeatable")
     select.add_argument("--before", type=Path)
     p.add_argument("--patch", action="store_true", help="expand source diff")
+    select.add_argument("--find", help="show only matching source lines with cell and line numbers")
     args = options(p)
     if args.patch and not args.before:
         p.error("--patch requires --before")
     rows = read(args.file)
     if args.before:
         emit(args, compare(read(args.before), rows, args.patch))
+        return
+    if args.find is not None:
+        if not args.find:
+            p.error("empty search")
+        needle = args.find.casefold()
+        def matches():
+            count = 0
+            for cell, kind, source, _ in rows:
+                for line, text in enumerate(source.splitlines(), 1):
+                    if needle in text.casefold():
+                        count += 1
+                        yield f"{cell}:{line} {kind} {text}"
+            yield f"matching lines={count}"
+        emit(args, matches())
         return
     if args.cell:
         view = []

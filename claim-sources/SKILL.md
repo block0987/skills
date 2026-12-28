@@ -1,18 +1,14 @@
 ---
 name: claim-sources
-description: "Find numerical claims in saved articles, map nearby citations and isolate measurements to cross-check before relying on reviews or comparisons."
+description: "Find quantitative statements and nearby source links in saved articles."
 ---
 
-# Claim Sources
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-Pass the public source URL with HTML to resolve links. Filter by a literal metric or product. Link parameters are omitted by default. Use `--full-links` for public references. Nearness is a search aid, not verification that a source supports a claim.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/claims.py" report.html --base https://example.org/ --find latency
+python3 "$SKILL_DIR/scripts/claims.py" report.html --find latency --unlinked
 ```
 
-UTF-8 is preferred. For legacy pages use `--encoding cp932`. Detected interstitials and empty inputs return `status=unavailable` with exit 3. Treat these as missing evidence.
+Remove `--unlinked` and set `--base URL` to inspect same-block or adjacent links. Verify support in the linked passage. `--group-by-value` compares repeated quantities. Parameters are hidden unless `--full-links` is set. Exit 3 means unavailable.
 
-Use `--group-by-value` to inspect each quantity across distinct passages. L/B numbers identify the source line and extracted block. Clock times are skipped. Count cited sources separately from repeated mentions.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

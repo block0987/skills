@@ -1,20 +1,14 @@
 ---
 name: json-shape
-description: "Profile JSON or JSONL payloads for paths, missing keys, nulls and mixed types without dumping records. Retrieve individual values on demand."
+description: "Locate missing, nullable or mixed-type paths in JSON and JSONL before extracting specific values."
 ---
 
-# JSON Shape
-
-Use Python 3.11+ from the project. Substitute this skill’s directory for `$SKILL_DIR`.
-
-Use `--at` to profile a subtree or `--get` for a value using JSON Pointer syntax.
+Python 3.11+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python "$SKILL_DIR/scripts/shape.py" events.jsonl --depth 4
-python "$SKILL_DIR/scripts/shape.py" response.json --at /items
-python "$SKILL_DIR/scripts/shape.py" response.json --get /items/0/id
+python3 "$SKILL_DIR/scripts/shape.py" events.jsonl --issues
 ```
 
-Missing counts use parent objects only. JSONL streams by line. Single JSON loads in memory.
+Missing counts use object parents. Check depth and path skips. For a nested response use `response.json --at /items` for a subtree or `--get /items/0/id` for a value. Escape slash as `~1` in pointers. JSONL streams per record.
 
-Limit output with `--budget N` characters. Resume unchanged input with the printed `--offset N`.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

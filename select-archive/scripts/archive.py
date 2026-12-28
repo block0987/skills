@@ -103,11 +103,12 @@ def main():
     p.add_argument("--into", type=Path, help="new output directory; omit to list")
     p.add_argument("--max-mib", type=int, default=256)
     p.add_argument("--max-files", type=int, default=1000)
+    p.add_argument("--by-type", action="store_true", help="group listing by extension and total uncompressed bytes")
     args = paging(p)
     if min(args.max_files, args.max_mib) < 1:
         p.error("use positive caps")
-    if args.into and (not args.match or args.offset):
-        p.error("extract with explicit --match and no --offset")
+    if args.into and (not args.match or args.offset or args.by_type):
+        p.error("extract with explicit --match and no listing options")
     zipped = zipfile.is_zipfile(args.source)
     archive = zipfile.ZipFile(args.source) if zipped else tarfile.open(args.source, "r:*")
     with archive as src:
@@ -134,6 +135,17 @@ def main():
         if not args.into:
             def listing():
                 yield f"members={len(selected)} bytes={total}"
+                if args.by_type:
+                    groups = {}
+                    for name, size, valid, _ in selected:
+                        ext = Path(name).suffix.lower() or "(none)"
+                        item = groups.setdefault(ext, [0, 0, 0])
+                        item[0] += size
+                        item[1] += 1
+                        item[2] += int(not valid)
+                    for ext, (size, count, blocked) in sorted(groups.items(), key=lambda x: (-x[1][0], x[0])):
+                        yield f"{ext!r} files={count} bytes={size} blocked={blocked}"
+                    return
                 for name, size, valid, _ in selected:
                     yield f"{size}B {name!r}" + ("" if valid else " [blocked]")
             show(args, listing())

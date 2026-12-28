@@ -62,6 +62,8 @@ def supervise(child, args):
         status = child.wait(timeout=2)
     elapsed = time.monotonic() - start
     code = 124 if reason != "exit" else (status if status >= 0 else 128 - status)
+    if args.failure_only and code == 0:
+        tail.clear()
     meta = (f"result={reason} exit={code} elapsed={elapsed:.2f}s "
             f"read-bytes={count} tail-bytes={len(tail)}\n")
     text = tail.decode("utf-8", "replace")
@@ -77,6 +79,7 @@ def main():
     p.add_argument("--grace", type=float, default=0.5, help="seconds from TERM to KILL")
     p.add_argument("--tail", type=int, default=3000, help="bytes of combined output")
     p.add_argument("command", nargs=argparse.REMAINDER)
+    p.add_argument("--failure-only", action="store_true", help="discard the tail on success")
     args = p.parse_args()
     if os.name != "posix":
         p.error("requires a POSIX VM")

@@ -128,11 +128,14 @@ def main():
     p.add_argument("root", type=Path)
     p.add_argument("snapshot", type=Path)
     p.add_argument("--exclude", action="append", default=[])
+    p.add_argument("--summary", action="store_true", help="compare totals only")
     args = paging(p)
     root = args.root.resolve(strict=True)
     if not root.is_dir() or args.snapshot.resolve().is_relative_to(root):
         p.error("choose an existing directory and a snapshot outside it")
     if args.action == "save":
+        if args.summary:
+            p.error("--summary is for compare")
         files, ignored = scan(root, args.exclude)
         save_json(args.snapshot, {"format": FORMAT, "files": files, "exclude": args.exclude})
         print(f"snapshot files={len(files)} skipped={ignored}")
@@ -149,7 +152,8 @@ def main():
                 or not isinstance(value[1], str)):
             raise ValueError("malformed fingerprint")
     files, ignored = scan(root, data["exclude"])
-    show(args, differences(data["files"], files, ignored))
+    rows = differences(data["files"], files, ignored)
+    show(args, [next(rows)] if args.summary else rows)
 
 
 if __name__ == "__main__":

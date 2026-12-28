@@ -90,6 +90,12 @@ def excerpts(a, first,last):
         if not rx:
             yield f"p.{page} {body[:a.chars]}" + ("…" if len(body)>a.chars else "")
             continue
+        if a.counts:
+            count = sum(1 for _ in rx.finditer(body))
+            if count:
+                yield f"p.{page} x{count}"
+                hits += count
+            continue
         end = 0
         for m in rx.finditer(body):
             hits += 1
@@ -112,11 +118,14 @@ def main():
     p.add_argument("--pages", help="physical page numbers, e.g. 3 or 2-7")
     p.add_argument("--engine", choices=("auto","pdftotext","pypdf"), default="auto")
     p.add_argument("--chars", type=int, default=280)
+    p.add_argument("--counts", action="store_true", help="only show matching page numbers and hit counts")
     a = options(p)
     first,last = 1,None
     if a.pages:
         pair = a.pages.split("-",1)
         first,last = int(pair[0]),int(pair[-1])
+    if a.counts and not a.find:
+        p.error("--counts requires --find")
     if first < 1 or (last is not None and last < first) or a.chars < 10:
         p.error("use ascending positive page numbers and at least 10 characters")
     emit(a,excerpts(a,first,last))

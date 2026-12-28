@@ -89,16 +89,25 @@ def main():
     p.add_argument("url")
     p.add_argument("--html", type=Path)
     p.add_argument("--readers", action="store_true")
+    p.add_argument("--feeds", action="store_true", help="only discovered RSS, Atom and JSON Feed endpoints")
     a = options(p)
     url = public(a.url)
     if not url:
         p.error("supply a public HTTP(S) page")
     if a.readers and urlsplit(url).query:
         p.error("use a public query-free permalink for reader routes")
+    if a.feeds and (not a.html or a.readers):
+        p.error("--feeds requires --html and no --readers")
     parser = Routes(url)
     if a.html:
         parser.feed(a.html.read_text("utf-8-sig"))
         parser.close()
+    if a.feeds:
+        types = {"application/rss+xml", "application/atom+xml", "application/feed+json"}
+        feeds = [f"{label} {link}" for link, label in parser.items.items()
+                 if set(label.lower().replace(";", " ").split()) & types]
+        emit(a, feeds or ["no advertised feed"])
+        return
     rows = [f"original {url}", "request-header Accept: text/markdown, text/html;q=0.8"]
     rows.extend(f"{v} {k}" for k, v in parser.items.items())
     if a.readers:

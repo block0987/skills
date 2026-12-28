@@ -1,15 +1,14 @@
 ---
 name: pdf-passages
-description: "Locate a figure, phrase or quantitative claim in a text PDF. Extract short page-numbered evidence windows or inspect a specific range without reading the whole report into context."
+description: "Find physical pages and short passages in searchable PDFs."
 ---
 
-# PDF Passages
-
-Use Python 3.10+. Substitute the skill folder for `$SKILL_DIR`.
-
-Use pdftotext (Poppler) or pypdf. Page numbers count physical pages from one. This searches the text layer. Check charts, multi-column reading order and scanned pages in the original.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/pdf.py" report.pdf --find 'sample size' --find '回答者数'
-python3 "$SKILL_DIR/scripts/pdf.py" report.pdf --pages 8-10 --chars 800
+python3 "$SKILL_DIR/scripts/pdf.py" report.pdf --find 回答者数 --counts
 ```
+
+Use Poppler pdftotext or pypdf. Remove `--counts` and add `--pages 8-10 --chars 500` for context. Repeat `--find` for alternatives. Inspect scans, figures and column order in the original.
+
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

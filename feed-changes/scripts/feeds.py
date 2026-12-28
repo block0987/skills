@@ -19,7 +19,7 @@ MARKER = 0x46454431
 def options(p):
     p.add_argument("--budget", type=int, default=2800, help="output characters")
     p.add_argument("--offset", type=int, default=0, help="character offset on unchanged output")
-    a = p.parse_args()
+    a = p.parse_intermixed_args()
     if a.budget < 160 or a.offset < 0:
         p.error("use --budget >= 160 and --offset >= 0")
     return a
@@ -174,6 +174,7 @@ def main():
                    help="prefer feed-local IDs for shared bulletin URLs, using separate state")
     p.add_argument("--ack", action="store_true")
     p.add_argument("--save", type=Path, help="new JSONL file for all changes")
+    p.add_argument("--summary", action="store_true", help="one row per feed with new, revised and duplicate counts")
     a = options(p)
     if a.ack and (not a.state or not a.save or a.offset):
         p.error("ack requires --state, a new --save path and no offset")
@@ -192,7 +193,10 @@ def main():
             db.execute(f"PRAGMA application_id={MARKER}")
         pending, out = {}, []
         count = duplicates = 0
+        totals = []
         for path in a.feeds:
+            initial, dup, start = count, duplicates, len(out)
+            added = 0
             for ident, title, link, detail, date in checked_rows(path):
                 count += 1
                 key = link or (str(path.resolve()) + "::" + (ident or title))
@@ -209,8 +213,12 @@ def main():
                 prior = db.execute("SELECT digest FROM seen WHERE k=?", (key,)).fetchone()
                 if prior and prior[0] == digest:
                     continue
+                added += int(prior is None)
                 out.append(dict(change="revised" if prior else "new", feed=path.name,
                                 title=title, date=date, url=link, id=ident, text=body))
+            if a.summary:
+                totals.append(f"{path} entries={count-initial} new={added} revised={len(out)-start-added} "
+                              f"duplicates={duplicates-dup}")
         if a.save:
             with a.save.open("x", encoding="utf-8") as f:
                 for item in out:
@@ -222,7 +230,15 @@ def main():
         else:
             db.rollback()
         header = f"entries={count} duplicates={duplicates} changes={len(out)} ack={a.ack}"
-        emit(a, [header, *(f"{v['change']} {v['title']} {v['url'] or v['id']}" for v in out)])
+
+        def report():
+            yield header
+            if a.summary:
+                yield from totals
+            else:
+                for v in out:
+                    yield f"{v['change']} {v['title']} {v['url'] or v['id']}"
+        emit(a, report())
 
 
 if __name__ == "__main__":

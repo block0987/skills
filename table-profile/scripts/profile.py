@@ -97,6 +97,7 @@ def main():
     p.add_argument("--ranges", action="store_true")
     p.add_argument("--no-header", action="store_true")
     p.add_argument("--distinct", type=int, default=1024)
+    p.add_argument("--issues", action="store_true", help="only missing, mixed, leading-zero or problematic headers")
     a = options(p)
     delim = a.delimiter or ("tab" if a.file.suffix.lower() == ".tsv" else ",")
     if delim == "tab":
@@ -133,7 +134,11 @@ def main():
     dup = len(cols)-len({c.label for c in cols})
     header = (f"rows={count} columns={len(cols)} duplicate-headers={dup} blank-lines={blanks} "
               f"ragged={ragged} extra-fields={extra} ragged-end-lines={sample}")
-    emit(a,[header, *(c.describe(a,i) for i,c in enumerate(cols,1))])
+    names = Counter(c.label for c in cols)
+    def show(c):
+        return (not a.issues or c.missing or c.leading or len(c.counts) > 1
+                or not c.label.strip() or names[c.label] > 1)
+    emit(a, [header, *(c.describe(a, i) for i, c in enumerate(cols, 1) if show(c))])
 
 
 if __name__ == "__main__":

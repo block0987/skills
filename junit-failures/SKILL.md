@@ -1,19 +1,14 @@
 ---
 name: junit-failures
-description: "Group failed test cases in JUnit XML shards and distinguish regressions from new, skipped and missing tests across runs."
+description: "Separate regressions, new failures and recoveries across JUnit XML shards."
 ---
 
-# JUnit Failures
-
-Use Python 3.11+ from the project. Substitute this skill’s directory for `$SKILL_DIR`.
-
-Compare the same test scope, then expand a numbered group for its cases and one trace.
+Python 3.11+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python "$SKILL_DIR/scripts/junit.py" shard1.xml shard2.xml --before previous.xml
-python "$SKILL_DIR/scripts/junit.py" shard1.xml shard2.xml --before previous.xml --show 1
+python3 "$SKILL_DIR/scripts/junit.py" now.xml --before old.xml --regressions
 ```
 
-Repeat `--before` for shards. Identity uses class (file or suite fallback) and case name. Mixed means pass and failure share an identity.
+Repeat `--before` for shards with matching scope. Add `--show 1` for cases and a trace. Keep filters fixed for group IDs. Mixed means pass and failure share a case identity. Drop `--regressions` for persistent failures and absent or skipped cases.
 
-Limit output with `--budget N` characters. Resume unchanged input with the printed `--offset N`.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

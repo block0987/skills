@@ -157,7 +157,10 @@ def resolve(a, name):
     file = name + ".yml.dist"
     mode = "bundled"
     if a.data_dir:
-        return status((a.data_dir/file).read_text("utf-8-sig")), "local"
+        try:
+            return status((a.data_dir/file).read_text("utf-8-sig")), "local"
+        except FileNotFoundError:
+            return None, "local/missing"
     if not a.offline:
         try:
             return status(fetch(SOURCE + file, "text/plain, */*;q=0.5")), "live"
@@ -192,7 +195,24 @@ def describe(name, record, versions=False):
 
 
 def report(a, findings):
+    if a.feature:
+        findings = [item for item in findings if item[1] in a.feature]
     records = lookup(a, [name for _, name, _ in findings])
+    if a.group and findings:
+        grouped = {}
+        for pos, name, tip in findings:
+            grouped.setdefault(name, []).append((pos, tip))
+        for name, items in sorted(grouped.items(), key=lambda x: -len(x[1])):
+            yield describe(name, records[name])
+            suggestions = {}
+            for pos, tip in items:
+                # Separate distinct fixes for one feature, such as alt and image sizing.
+                reason = tip.partition(" → ")[2] or tip
+                suggestions.setdefault(reason, []).append((pos, tip))
+            for occurrences in sorted(suggestions.values(), key=lambda rows: -len(rows)):
+                lines = ",".join(str(n) for n, _ in occurrences[:5])
+                yield f"  findings={len(occurrences)} lines={lines} sample: {occurrences[0][1]}"
+        return
     seen = set()
     for pos, name, tip in findings:
         if name not in seen:
@@ -207,7 +227,7 @@ class Review(HTMLParser):
     def __init__(self):
         super().__init__()
         self.hits, self.need_labels, self.labels = [], [], set()
-        self.label_depth = 0
+        self.label_depth = self.form_depth = 0
 
     def handle_starttag(self, tag, attrs):
         a = {k: v or "" for k, v in attrs}
@@ -250,10 +270,14 @@ class Review(HTMLParser):
                     self.need_labels.append((line, a.get("id")))
             if kind == "number" and any(k in a.get("name", "").lower() for k in ("postal", "zip", "pin", "otp")):
                 add("inputmode", 'For identifiers with leading zeros try type="text" inputmode="numeric".')
-        if tag == "button" and "type" not in a:
+        if tag == "form":
+            self.form_depth += 1
+        if tag == "button" and "type" not in a and (self.form_depth or a.get("form")):
             add("button", 'Check for implicit form submission. Use type="button" for a non-submit action.')
 
     def handle_endtag(self, tag):
+        if tag == "form":
+            self.form_depth = max(0, self.form_depth-1)
         if tag == "label":
             self.label_depth = max(0, self.label_depth-1)
 
@@ -261,6 +285,8 @@ class Review(HTMLParser):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("html", type=Path)
+    p.add_argument("--group", action="store_true", help="merge repeated suggestions with sample lines")
+    p.add_argument("--feature", action="append", help="only this WebDX ID, repeatable")
     a = support_options(p)
     review = Review()
     review.feed(a.html.read_text("utf-8-sig"))

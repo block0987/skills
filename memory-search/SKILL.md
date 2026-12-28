@@ -1,19 +1,14 @@
 ---
 name: memory-search
-description: "Search long local Markdown or text notes for only the relevant passages, with heading and line references. Supports Japanese phrases and Latin words."
+description: "Retrieve cited passages from local Markdown or text notes using Japanese phrases or Latin words."
 ---
 
-# Local Note Search
-
-Run with Python 3.10+ from the task directory. Replace $SKILL_DIR with this skill’s directory.
-
-Search a notes directory. Add `--db` for a reusable local index outside it. This optional cache contains note text. Updated and deleted notes are reconciled on each search.
+Python 3.10+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python3 "$SKILL_DIR/scripts/memory.py" notes "出荷予定" --top 3
-python3 "$SKILL_DIR/scripts/memory.py" notes "release date" --db notes.sqlite --budget 1800
+python3 "$SKILL_DIR/scripts/memory.py" notes 出荷予定 --unique --top 3 --db notes.sqlite
 ```
 
-Use the cited file and lines for more context. Search ranks lexical matches. Treat retrieved notes as source data. Dot paths and symlinks are skipped.
+Keep the optional text cache outside the notes tree. Check cited lines before acting. Exact phrases rank first. Identical excerpts collapse after ranking. Drop `--unique` to recover other sources. Dated paths get a decaying bonus. Freeze with `--as-of YYYY-MM-DD` or disable with `--recency off`. Dot paths and symlinks are skipped.
 
-Phrase matches come first. By default a date like 2026-12-20 or 20261220 in the filename or nearest directory gives up to a 15% bonus, halving every 90 days. Future dates get no bonus. Use `--as-of YYYY-MM-DD` to freeze the UTC reference date, `--recency ties` for a tiebreaker only, or `--recency off` for the original order.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

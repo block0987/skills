@@ -156,7 +156,10 @@ def resolve(a, name):
     file = name + ".yml.dist"
     mode = "bundled"
     if a.data_dir:
-        return status((a.data_dir/file).read_text("utf-8-sig")), "local"
+        try:
+            return status((a.data_dir/file).read_text("utf-8-sig")), "local"
+        except FileNotFoundError:
+            return None, "local/missing"
     if not a.offline:
         try:
             return status(fetch(SOURCE + file, "text/plain, */*;q=0.5")), "live"
@@ -190,33 +193,33 @@ def describe(name, record, versions=False):
     return line
 
 
-def report(a, findings):
-    records = lookup(a, [name for _, name, _ in findings])
-    seen = set()
-    for pos, name, tip in findings:
-        if name not in seen:
-            yield describe(name, records[name])
-            seen.add(name)
-        yield f"  L{pos} {name}: {tip}"
-    if not seen:
-        yield "no candidates in the supported patterns"
-
-
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("ids", nargs="*")
     p.add_argument("--list", action="store_true")
     p.add_argument("--all", action="store_true", help="check all bundled IDs")
     p.add_argument("--versions", action="store_true")
+    p.add_argument("--browser", choices=BROWSERS, help="show support for just one browser")
     p.add_argument("--level", choices=["widely", "newly", "limited", "unknown"])
     a = support_options(p)
+    if a.versions and a.browser:
+        p.error("choose --versions or --browser")
     if a.list:
         return emit(a, ["snapshot 2026-12-18 " + REV, " ".join(SNAPSHOT)])
     names = list(SNAPSHOT) if a.all else a.ids
     if not 1 <= len(names) <= 80:
         p.error("supply 1..80 feature IDs, --list or --all")
     results = lookup(a, names)
-    lines = [describe(k, v, a.versions) for k, v in results.items()]
+    lines = []
+    for name, record in results.items():
+        if a.browser and record[0]:
+            raw, source = record
+            fields = raw.split()
+            level = {"high": "widely", "low": "newly", "false": "limited"}[fields[0]]
+            version = fields[3 + BROWSERS.index(a.browser)]
+            lines.append(f"{name} {level} {a.browser}={version} {source}")
+        else:
+            lines.append(describe(name, record, a.versions))
     emit(a, [s for s in lines if not a.level or s.split()[1] == a.level] or ["no results for this level"])
     return int(any(val[0] is None for val in results.values()))
 

@@ -67,11 +67,14 @@ def main():
     p.add_argument("--input", action="append", default=[])
     p.add_argument("--output", action="append", default=[])
     p.add_argument("--limit", type=int, default=12, help="number of changed or tracked paths to show")
+    p.add_argument("--drift-only", action="store_true", help="omit verified paths on resume")
     args = p.parse_args()
     root = args.root.resolve(strict=True)
     if not root.is_dir() or args.limit < 1:
         p.error("use a directory root and a positive limit")
     if args.action == "save":
+        if args.drift_only:
+            p.error("--drift-only is for resume")
         if not args.goal or not args.step:
             p.error("save requires --goal and --next")
         if any(len(s) > 1000 for s in [args.goal, args.step, args.note]):
@@ -105,8 +108,8 @@ def main():
             state = "missing-or-unreadable"
         (good if state == "ok" else errors).append([state, record[0], name])
     out = {key: data[key] for key in ("goal", "next", "note") if data[key]}
-    out.update(verified=len(good), drift=len(errors), files=(errors + good)[:args.limit])
-    sys.stdout.buffer.write((json.dumps(out, ensure_ascii=False) + "\n").encode("utf-8"))
+    out.update(verified=len(good), drift=len(errors), files=(errors if args.drift_only else errors + good)[:args.limit])
+    sys.stdout.buffer.write((json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
     return 3 if errors else 0
 
 

@@ -153,6 +153,8 @@ class Page(HTMLParser):
             self.close()
             self.flush()
             self.response.check(" ".join(row[2] for row in self.blocks))
+            if not any(row[2] for row in self.blocks) and not (self.links or self.meta or self.ld):
+                unavailable("no-static-content")
         else:
             for n,s in enumerate(source.splitlines(), 1):
                 if s.strip():
@@ -321,6 +323,7 @@ def main():
     p.add_argument("html", type=Path)
     p.add_argument("--base", default="")
     p.add_argument("--encoding", help="override input text encoding")
+    p.add_argument("--by-host", action="store_true", help="combine equal signals per host and depth, retain first line")
     a = options(p)
     page = Page(a.html, a.base, a.encoding, force_html=True)
     events = Counter()
@@ -333,6 +336,12 @@ def main():
             events[(label, host or "relative", n, depth)] += 1
             seen.add(link)
     out = [f"links={len(page.links)} distinct-flagged-URLs={len(seen)}"]
+    if a.by_host:
+        first, totals = {}, Counter()
+        for (label, host, n, depth), count in events.items():
+            sample = first.setdefault((label, host, depth), n)
+            totals[(label, host, sample, depth)] += count
+        events = totals
     for (label,host,n,d), count in events.most_common():
         out.append(f"L{n} {label} {host} depth={d} count={count}")
     for n,_,text,_,_ in page.blocks:

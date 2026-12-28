@@ -69,10 +69,11 @@ def main():
     p.add_argument("-C", "--context", type=int, default=2)
     p.add_argument("--per-file", type=int, default=3, help="maximum windows per path")
     p.add_argument("--width", type=int, default=180, help="characters per source line")
+    p.add_argument("--counts", action="store_true", help="rank files by matched lines, omit excerpts")
     args = options(p)
     if args.per_file < 1 or args.width < 16 or args.context < 0 or not args.query:
         p.error("check query, window count, context and width (minimum 16)")
-    cmd = ["rg", "--no-config", "--json", "--sort", "path", "-C", str(args.context)]
+    cmd = ["rg", "--no-config", "--json", "--sort", "path", "-C", str(0 if args.counts else args.context)]
     if not args.regex:
         cmd.append("-F")
     if args.ignore_case:
@@ -81,6 +82,7 @@ def main():
         cmd += ["-g", glob]
     cmd += ["-e", args.query, "--", *args.paths]
     windows = defaultdict(list)
+    counts = defaultdict(int)
     hits = spans = clipped = 0
     dest = None
     current, last = None, -2
@@ -97,6 +99,10 @@ def main():
                     continue
                 match = row["type"] == "match"
                 hits += int(match)
+                if args.counts:
+                    if match:
+                        counts[name] += 1
+                    continue
                 groups = windows[name]
                 if name != current or n > last + 1:
                     spans += 1
@@ -114,6 +120,12 @@ def main():
         if proc.returncode not in (0, 1):
             err.seek(0)
             raise ValueError(err.read(420).decode(errors="replace").strip() or "ripgrep failed")
+    if args.counts:
+        out = [f"matched-lines={hits} files={len(counts)}"]
+        for path, count in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
+            out.append(f"{count} {path if path.isprintable() else repr(path)}")
+        emit(args, out)
+        return
     kept = sum(map(len, windows.values()))
     out = [f"matched-lines={hits} files={len(windows)} windows={kept}/{spans} "
            f"long-window-lines-skipped={clipped}"]

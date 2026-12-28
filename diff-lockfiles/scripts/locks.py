@@ -120,6 +120,7 @@ def main():
     p.add_argument("second", nargs="?", type=Path, help="current file")
     p.add_argument("--base", help="previous revision of the same file, e.g. HEAD")
     p.add_argument("--package", help="show one exact package name, even when unchanged")
+    p.add_argument("--duplicates", action="store_true", help="only changes involving multiple versions")
     args = options(p)
     if bool(args.base) == bool(args.second):
         p.error("supply OLD NEW or CURRENT --base REV")
@@ -134,6 +135,16 @@ def main():
     counts = {k for k in (a.keys() & b.keys()) - changed if a[k] != b[k]}
     out = [f"{kind} names={len(a)}->{len(b)} added={len(added)} removed={len(removed)} "
            f"versions={len(changed)} counts-only={len(counts)} skipped={skip1}->{skip2}"]
+    if args.duplicates:
+        if args.package:
+            p.error("choose --package or --duplicates")
+        # Keep both new splits and collapses to a single version.
+        multi = {k for k in a.keys() | b.keys() if max(len(a.get(k, ())), len(b.get(k, ()))) > 1}
+        added &= multi
+        removed &= multi
+        changed &= multi
+        counts &= multi
+        out.append(f"multi-version changes={len(added | removed | changed | counts)}")
     if args.package:
         if args.package not in a and args.package not in b:
             p.error("unknown package")

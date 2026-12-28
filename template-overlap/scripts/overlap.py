@@ -155,6 +155,8 @@ class Page(HTMLParser):
             self.close()
             self.flush()
             self.response.check(" ".join(row[2] for row in self.blocks))
+            if not any(row[2] for row in self.blocks) and not (self.links or self.meta or self.ld):
+                unavailable("no-static-content")
         else:
             for n,s in enumerate(source.splitlines(), 1):
                 if s.strip():
@@ -308,8 +310,9 @@ def main():
     p.add_argument("--min", type=float, default=0.25)
     p.add_argument("--top", type=int, default=12)
     p.add_argument("--encoding", help="override input text encoding")
+    p.add_argument("--against", type=Path, help="only compare this document with each supplied file")
     a = options(p)
-    files = list(dict.fromkeys(a.files))
+    files = list(dict.fromkeys(([a.against] if a.against else []) + a.files))
     if not (2 <= len(files) <= 80 and 0 <= a.min <= 1 and a.top > 0):
         p.error("need 2..80 distinct files, 0..1 minimum and positive top")
     docs, out, matches = [], [], []
@@ -319,7 +322,11 @@ def main():
             out.append(f"short/skipped: {path}")
         else:
             docs.append(doc)
+    if a.against and (not docs or docs[0][0] != a.against):
+        raise ValueError("reference too short to compare")
     for (pa, a1, a2, h1, q1), (pb, b1, b2, h2, q2) in combinations(docs, 2):
+        if a.against and a.against not in (pa, pb):
+            continue
         raw, masked = similarity(a1, b1), similarity(a2, b2)
         heads = SequenceMatcher(None, h1, h2).ratio() if min(len(h1), len(h2)) >= 3 else None
         shared = q1.keys() & q2.keys()

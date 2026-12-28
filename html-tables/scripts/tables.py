@@ -243,6 +243,7 @@ def main():
     p.add_argument("--save", type=Path)
     p.add_argument("--encoding", help="override input text encoding")
     p.add_argument("--raw-cells", action="store_true", help="retain formula-like text for non-spreadsheet consumers")
+    p.add_argument("--find", help="only expanded rows containing this literal (including CSV export)")
     a = options(p)
     cell = str if a.raw_cells else spreadsheet_text
     reader = Reader()
@@ -251,7 +252,7 @@ def main():
     reader.finish_row()
     reader.response.check(" ".join(reader.visible))
     if a.table is None:
-        if a.save:
+        if a.save or a.find:
             p.error("select --table first")
         emit(a, [f"tables={len(reader.tables)}", *(
             f"{i} rows={len(rows)} " + " | ".join(cell(c[2])[:60] for c in rows[0][1][:6])
@@ -261,7 +262,8 @@ def main():
         p.error("invalid table number")
     buf = io.StringIO()
     csv.writer(buf, lineterminator="\n").writerows(
-        [cell(value) for value in row] for row in expand(reader.tables[a.table-1]))
+        [cell(value) for value in row] for row in expand(reader.tables[a.table-1])
+        if not a.find or any(a.find.casefold() in value.casefold() for value in row))
     if a.save:
         with a.save.open("x", encoding="utf-8", newline="") as stream:
             stream.write(buf.getvalue())

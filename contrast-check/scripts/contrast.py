@@ -76,13 +76,6 @@ def views(a):
         raise ValueError("no matching viewport")
 
 
-def identify(nodes, key):
-    found = [n for n in nodes.values() if key in (n["id"], n["selector"])]
-    if len(found) != 1:
-        raise ValueError(f"expected one node matching {key}, got {len(found)}")
-    return found[0]
-
-
 def ancestors(nodes, n):
     while n.get("parent"):
         n = nodes[n["parent"]]
@@ -105,7 +98,15 @@ def parse(s):
     m = re.fullmatch(r"rgba?\(([^)]+)\)", s)
     if not m:
         raise ValueError("unsupported color " + s[:60])
-    parts = [x.strip() for x in m[1].split(",")]
+    if "," in m[1]:
+        parts = [x.strip() for x in m[1].split(",")]
+    else:
+        channels, slash, alpha = m[1].partition("/")
+        parts = channels.split()
+        if len(parts) != 3:
+            raise ValueError("expected three space-separated channels")
+        if slash:
+            parts.append(alpha.strip())
     if len(parts) not in (3,4):
         raise ValueError("expected three channels and optional alpha")
     values = [float(v[:-1])/100 if v.endswith("%") else float(v)/(255 if i < 3 else 1)
@@ -164,6 +165,7 @@ def analyze(a):
     for title, _, nodes in views(a):
         tested = low = 0
         rows, skipped = [], []
+        groups = {}
         for n in nodes.values():
             if not n.get("text"):
                 continue
@@ -171,14 +173,24 @@ def analyze(a):
                 val = inspect(n,nodes,canvas)
             except ValueError as e:
                 skipped.append(f"skip {label(n)} {e}")
+                if a.group:
+                    groups.setdefault(("skip", str(e)), []).append(label(n))
                 continue
             large = n["font"] >= 24 or (n["weight"] >= 700 and n["font"] >= 14*4/3)
             threshold = a.threshold or (3 if large else 4.5)
             tested += 1
             low += val < threshold
             if a.all or val < threshold:
-                rows.append((val, result(val,threshold) + " " + label(n)))
+                if a.group:
+                    groups.setdefault((val, threshold), []).append(label(n))
+                else:
+                    rows.append((val, result(val,threshold) + " " + label(n)))
         yield f"{title.strip()} checked={tested} below={low} skipped={len(skipped)}"
+        if a.group:
+            for (value, limit), members in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+                title = f"skip {limit}" if value == "skip" else result(value, limit)
+                yield f"{title} x{len(members)} e.g. {members[0]}"
+            continue
         yield from (s for _,s in sorted(rows))
         yield from skipped
 
@@ -190,6 +202,7 @@ def main():
     p.add_argument("--canvas", default="#fff")
     p.add_argument("--all", action="store_true")
     p.add_argument("--threshold", type=float)
+    p.add_argument("--group", action="store_true", help="group equal contrast, threshold and skip results by first node")
     a = options(p)
     if bool(a.colors) == bool(a.snapshot) or (a.threshold is not None and not 1 <= a.threshold <= 21):
         p.error("choose either --colors or snapshot, threshold 1..21")

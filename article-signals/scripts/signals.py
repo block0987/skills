@@ -154,6 +154,8 @@ class Page(HTMLParser):
             self.close()
             self.flush()
             self.response.check(" ".join(row[2] for row in self.blocks))
+            if not any(row[2] for row in self.blocks) and not (self.links or self.meta or self.ld):
+                unavailable("no-static-content")
         else:
             for n,s in enumerate(source.splitlines(), 1):
                 if s.strip():
@@ -287,6 +289,7 @@ def main():
     p.add_argument("file", type=Path)
     p.add_argument("--url", default="")
     p.add_argument("--encoding", help="override input text encoding")
+    p.add_argument("--body", action="store_true", help="restrict wording evidence to editorial blocks")
     a = options(p)
     doc = Page(a.file, a.url, a.encoding)
     out = []
@@ -307,7 +310,10 @@ def main():
     counts = Counter()
     evidence = []
     sentences = []
-    for n, _, body, _, primary in doc.blocks:
+    blocks = doc.content() if a.body else doc.blocks
+    if a.body and not any(row[2] for row in blocks):
+        unavailable("no-article-text")
+    for n, _, body, _, primary in blocks:
         text = unicodedata.normalize("NFKC", body)
         for kind, rx in (("AI-mention", AI), ("commercial-mention", MONEY)):
             m = rx.search(text)
@@ -319,6 +325,8 @@ def main():
     repeated = [(s,c) for s,c in Counter(sentences).most_common() if c > 1]
     out.append(f"AI-mention={counts['AI-mention']} commercial-mention={counts['commercial-mention']} "
                f"sentences>=18={len(sentences)} repeated-groups={len(repeated)} authorship=unverified")
+    if a.body:
+        out.insert(0, "scope=editorial" if doc.best else "scope=unmarked-body")
     out.extend(evidence)
     out.extend(f"repeat x{n} {s[:110]}" for s,n in repeated[:4])
     emit(a, out)

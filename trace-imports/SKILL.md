@@ -1,19 +1,14 @@
 ---
 name: trace-imports
-description: "Trace transitive Python importers and test candidates after editing .py files, including src layouts and relative imports."
+description: "Identify tests affected by Python edits through static reverse imports, including src layouts."
 ---
 
-# Python Import Impact
-
-Use Python 3.11+ from the project. Substitute this skill’s directory for `$SKILL_DIR`.
-
-Pass existing changed files from the project root. Each route follows imports from caller to change.
+Python 3.11+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python "$SKILL_DIR/scripts/impact.py" src/pkg/api.py --tests
-python "$SKILL_DIR/scripts/impact.py" lib/core.py --source lib --depth 3
+python3 "$SKILL_DIR/scripts/impact.py" src/pkg/api.py --tests --paths-only
 ```
 
-Use routes as test candidates. Dynamic imports and fixtures may be missed. Conditional imports and ambiguous module names can overselect.
+Pass changed files at the project root. Add `--source lib` for custom import roots. Omit `--paths-only` to verify a route. Check skipped files and depth cuts. Runtime imports and fixtures can hide dependencies.
 
-Limit output with `--budget N` characters. Resume unchanged input with the printed `--offset N`.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

@@ -1,4 +1,4 @@
 interface:
   display_name: "Modern HTML"
-  short_description: "Locate native HTML alternatives and image issues"
-  default_prompt: "Use $modern-html to locate native HTML alternatives and image issues."
+  short_description: "Group HTML findings by fix with sample lines"
+  default_prompt: "Use $modern-html to find repeated markup issues and show a source line for each distinct fix."

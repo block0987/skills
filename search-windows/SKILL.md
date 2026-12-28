@@ -1,19 +1,14 @@
 ---
 name: search-windows
-description: "Find call sites or text references across a codebase and merge overlapping ripgrep matches into numbered excerpts."
+description: "Rank files by ripgrep matches, then read merged line-numbered excerpts."
 ---
 
-# Search Windows
-
-Use Python 3.11+ from the project. Substitute this skill’s directory for `$SKILL_DIR`.
-
-Run with ripgrep (`rg`) on PATH. Use a literal by default or pass `--regex`.
+Python 3.11+. Set `SKILL_DIR` to this skill’s directory.
 
 ```sh
-python "$SKILL_DIR/scripts/windows.py" 'send(' src -g '*.py'
-python "$SKILL_DIR/scripts/windows.py" 'Client.send' src/client.py -C 5 --per-file 20
+python3 "$SKILL_DIR/scripts/windows.py" "client.send(" src --counts -g "*.py"
 ```
 
-Read `>` as a hit. Each window keeps up to 200 lines. Narrow the path or query when hits exceed the sample.
+Requires `rg`. Start literal, use `--regex` for patterns. Replace `--counts` with `-C 3` on a chosen path. `>` marks hits. Check window totals before relying on the default three windows per file. Raise `--per-file` or narrow the query.
 
-Limit output with `--budget N` characters. Resume unchanged input with the printed `--offset N`.
+Use `--budget` for a character limit. Resume unchanged input at the printed `--offset`.

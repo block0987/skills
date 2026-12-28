@@ -113,26 +113,42 @@ def main():
     p.add_argument("--save", type=Path)
     p.add_argument("--print-probe", action="store_true",
                    help="print the full async measurement expression for an existing browser")
+    p.add_argument("--snapshot", type=Path, help="inspect JSON from a prior capture or an existing browser")
+    p.add_argument("--summary", action="store_true", help="one line per viewport, full geometry remains in --save")
     a = options(p)
     if not 1 <= a.limit <= 20000 or any(not 1 <= n <= 8192 for n in [a.height, *(a.width or [])]):
         p.error("use 1..20000 nodes and 1..8192 CSS pixels")
     if a.print_probe:
-        if a.html or a.save or a.browser or a.width or a.offset:
+        if a.html or a.save or a.browser or a.width or a.offset or a.summary or a.snapshot:
             p.error("--print-probe uses the current browser viewport and accepts --selector and --limit")
         arg = json.dumps({"selector": a.selector, "limit": a.limit}, ensure_ascii=True)
         print(f"await ({probe_source()})({arg})")
         return
-    if not a.save or not a.html:
-        p.error("supply an HTML path and --save path, or use --print-probe")
-    if a.save.exists():
-        p.error("choose a new output path")
-    views = render(a)
-    with a.save.open("x", encoding="utf-8") as f:
-        json.dump({"views": views}, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    if a.snapshot:
+        if a.html or a.save or a.browser or a.selector != "*":
+            p.error("--snapshot reads an existing capture without rendering")
+        doc = json.loads(a.snapshot.read_text("utf-8-sig"))
+        views = doc.get("views", [doc]) if isinstance(doc, dict) else []
+        if not isinstance(views, list) or not all(isinstance(v, dict) and isinstance(v.get("nodes"), list)
+                                                and "width" in v for v in views):
+            p.error("expected a single probe result or a views array")
+        views = [v for v in views if not a.width or v["width"] in a.width]
+        if not views:
+            p.error("no matching viewport")
+    else:
+        if not a.save or not a.html:
+            p.error("supply HTML with --save, --snapshot JSON, or --print-probe")
+        if a.save.exists():
+            p.error("choose a new output path")
+        views = render(a)
+        with a.save.open("x", encoding="utf-8") as f:
+            json.dump({"views": views}, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     def summary():
         for v in views:
             yield (f"{v['width']}x{v['height']} nodes={len(v['nodes'])} scrollWidth={v['pageWidth']} "
-                   f"fonts={v['fontStatus']} truncated={v['truncated']} blocked={v['blocked']}")
+                   f"fonts={v['fontStatus']} truncated={v['truncated']} blocked={v.get('blocked', 'unknown')}")
+            if a.summary:
+                continue
             for n in v["nodes"]:
                 if n["target"] or n["baseline"] is not None:
                     yield f"{n['id']} {n['selector']} {n['w']}x{n['h']} y={n['y']} baseline={n['baseline']}"
@@ -144,5 +160,5 @@ if __name__ == "__main__":
         sys.exit(main())
     except BrokenPipeError:
         sys.exit(1)
-    except (OSError, ValueError, OverflowError, RecursionError) as exc:
+    except (KeyError, TypeError, OSError, ValueError, OverflowError, RecursionError) as exc:
         sys.exit(f"error: {str(exc)[:350]}")

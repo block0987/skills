@@ -200,9 +200,17 @@ def snippets(db, args, stats):
         best.append((-exact, -score, -stamp.toordinal() if stamp else 0,
                      path, first + left, title, lines[left:right]))
     best.sort()
+    if args.unique:
+        distinct = {}
+        for item in best:
+            distinct.setdefault(tuple(map(norm, item[-1])), item)
+        stats_note = f" duplicates={len(best)-len(distinct)}"
+        best = list(distinct.values())
+    else:
+        stats_note = ""
     # Pad the variable-width counters so character offsets survive cache refresh.
     yield (f"matches={len(best)} shown={min(args.top, len(best))} "
-           f"indexed={stats[0]:<6} removed={stats[1]:<6} skipped={stats[2]}")
+           f"indexed={stats[0]:<6} removed={stats[1]:<6} skipped={stats[2]}{stats_note}")
     for _, _, _, path, first, title, excerpt in best[:args.top]:
         yield f"{path}:{first}-{first+len(excerpt)-1} {title}"
         for n, row in enumerate(excerpt, first):
@@ -225,6 +233,7 @@ def main():
     p.add_argument("--recency", choices=("boost", "ties", "off"), default="boost")
     p.add_argument("--as-of", type=date.fromisoformat, default=datetime.now(timezone.utc).date())
     p.add_argument("--half-life", type=int, default=90, help="days for the 15 percent bonus to halve")
+    p.add_argument("--unique", action="store_true", help="collapse identical normalized excerpts after ranking")
     args = paging(p)
     if args.half_life < 1:
         p.error("--half-life must be positive")
