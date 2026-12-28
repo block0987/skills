@@ -23,6 +23,7 @@
 |---|---|
 | [navigate-code](navigate-code/SKILL.md) | リポジトリ構成の把握、ripgrep検索、Pythonのシンボル・影響テスト追跡、Notebookセル比較 |
 | [review-changes](review-changes/SKILL.md) | Git差分のhunkレビュー、変更行のカバレッジ漏れ・JUnit回帰・ロックファイル差分の確認 |
+| [verify-spec](verify-spec/SKILL.md) | 仕様から導いた期待値と実装の照合、プロパティベーステスト（PBT）とミューテーションテストによる検出力の検証 |
 | [inspect-data](inspect-data/SKILL.md) | CSV / TSV / JSON / JSONLの欠損・型チェック、主キー突合による差分比較、SQLiteスキーマ確認 |
 | [frontend-audit](frontend-audit/SKILL.md) | HTML/CSSの静的チェック、スクリーンショットの余白計測、計測JSONからのレイアウトずれ検出 |
 
@@ -55,12 +56,14 @@ cp -r skills/navigate-code /path/to/skills/
 ```sh
 python3 navigate-code/scripts/outline.py src --largest 5
 python3 review-changes/scripts/hunks.py --files --untracked
+python3 verify-spec/scripts/verify.py price.py contract.py --spec SPEC.md --mutate fee --report run.json
 python3 inspect-data/scripts/columns.py export.csv --issues
 python3 inspect-page/scripts/page.py article.html --overview
 ```
 
 - 出力が長くなりやすいコマンドは既定で文字数を制限しています。続きは出力末尾の `--offset` を付けて再実行し、全件保存する場合は対応コマンドの `--save` を使います。
-- 外部通信を行うのは `read-public-web` のみです。`--plan` を付けると通信前に送信先を確認できます。
+- スキル自体が外部通信を行うのは `read-public-web` のみです。`--plan` を付けると通信前に送信先を確認できます。
+- `verify-spec` は[仕様に基づく検証コード](verify-spec/references/runner.md)を用意して使います。独立した受け入れ条件がある場合は `--acceptance approved.json` で要件IDと期待値を照合できます。対象のソースファイルは書き換えません。検証対象のコード自体は実行するため、テスト用の環境とデータを使います。
 
 ## 動作環境
 
